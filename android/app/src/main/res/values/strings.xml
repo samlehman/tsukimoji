@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">tsukiMOJi</string>
+    <string name="moon_widget_name">Moon</string>
+    <string name="moon_widget_description">Today\'s moon emoji, filling the widget</string>
+    <string name="moon_details_widget_name">Moon details</string>
+    <string name="moon_details_widget_description">Today\'s moon, with more detail as the widget grows</string>
+    <string name="moon_calendar_widget_name">Moon calendar</string>
+    <string name="moon_calendar_widget_description">Today\'s moon and this week\'s phases</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The green V-fin crest from the logo's chest plate and the app's main page. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="26dp"
+    android:viewportWidth="140"
+    android:viewportHeight="26">
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M0,0 L25.2,0 L70,18.2 L114.8,0 L140,0 L70,26 Z" />
+    <path
+        android:fillColor="#2FD277"
+        android:pathData="M25.2,0 L70,18.2 L70,14 L34,0 Z" />
+</vector>

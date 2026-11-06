@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An octagonal moon socket like the emblem's: a green rim round a gunmetal
+     well, with a lighter panel line inside. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M29.3,0 L70.7,0 L100,29.3 L100,70.7 L70.7,100 L29.3,100 L0,70.7 L0,29.3 Z" />
+    <path
+        android:fillColor="#262D33"
+        android:pathData="M31,4 L69,4 L96,31 L96,69 L69,96 L31,96 L4,69 L4,31 Z" />
+    <path
+        android:fillColor="#1C2227"
+        android:pathData="M33,9 L67,9 L91,33 L91,67 L67,91 L33,91 L9,67 L9,33 Z" />
+</vector>
