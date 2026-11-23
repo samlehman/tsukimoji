@@ -28,6 +28,13 @@ export interface CalendarDay {
   illumination: number;
 }
 
+export interface CalendarTextOptions extends MoonPhaseOptions {
+  /** Show day numbers in the grid. Default true; false gives just the emoji. */
+  numbers?: boolean;
+  /** First day of the week, as a day name. Default "sunday". */
+  weekStart?: "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
+}
+
 /** A year ("2026" or 2026), a month ("2026-10"), a day ("2026-10-04") or a Date. */
 export type CalendarSpan = string | number | Date;
 
@@ -47,8 +54,8 @@ export declare function calendarCSV(from: CalendarSpan, options?: MoonPhaseOptio
 export declare function calendarCSV(from: CalendarSpan, to?: CalendarSpan | null, options?: MoonPhaseOptions): string;
 export declare function calendarJSON(from: CalendarSpan, options?: MoonPhaseOptions): string;
 export declare function calendarJSON(from: CalendarSpan, to?: CalendarSpan | null, options?: MoonPhaseOptions): string;
-export declare function calendarText(from: CalendarSpan, options?: MoonPhaseOptions): string;
-export declare function calendarText(from: CalendarSpan, to?: CalendarSpan | null, options?: MoonPhaseOptions): string;
+export declare function calendarText(from: CalendarSpan, options?: CalendarTextOptions): string;
+export declare function calendarText(from: CalendarSpan, to?: CalendarSpan | null, options?: CalendarTextOptions): string;
 
 declare const _default: {
   getMoonPhase: typeof getMoonPhase;

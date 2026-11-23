@@ -51,9 +51,8 @@ check("name shortcut matches", name(halfCycleLater) === atFullMoon.name);
 
 // Moment at a given fraction of a cycle, some whole cycles from the reference.
 const SYNODIC_MONTH_MS = SYNODIC_MONTH_DAYS * 24 * 60 * 60 * 1000;
-const HOUR_MS = 60 * 60 * 1000;
-function atCycle(cycles, offsetMs = 0) {
-  return new Date(KNOWN_NEW_MOON_MS + cycles * SYNODIC_MONTH_MS + offsetMs);
+function atCycle(cycles) {
+  return new Date(KNOWN_NEW_MOON_MS + cycles * SYNODIC_MONTH_MS);
 }
 
 // Every phase at its exact point, in this cycle, before 2000 and well after.
@@ -67,20 +66,24 @@ for (const cycle of [0, -3, 120]) {
   });
 }
 
-// Each phase changes halfway between exact points, at (2k + 1)/16.
-// The last boundary (15/16) wraps back round to New Moon.
-PHASES.forEach((before, k) => {
-  const after = PHASES[(k + 1) % 8];
-  const boundary = (2 * k + 1) / 16;
-  check(
-    `just before ${2 * k + 1}/16 is ${before.name}`,
-    getMoonPhase(atCycle(boundary, -HOUR_MS)).name === before.name
-  );
-  check(
-    `just after ${2 * k + 1}/16 is ${after.name}`,
-    getMoonPhase(atCycle(boundary, HOUR_MS)).name === after.name
-  );
-});
+// Day rule: full moon (2026-11-24 16:19 UTC) only on its UTC day.
+check("day rule: day before full moon is gibbous",
+  getMoonPhase(new Date("2026-11-23T23:00Z")).name === "Waxing Gibbous");
+check("day rule: full moon from the start of its day",
+  getMoonPhase(new Date("2026-11-24T00:30Z")).name === "Full Moon");
+check("day rule: full moon to the end of its day",
+  getMoonPhase(new Date("2026-11-24T23:30Z")).name === "Full Moon");
+check("day rule: day after full moon is waning",
+  getMoonPhase(new Date("2026-11-25T00:30Z")).name === "Waning Gibbous");
+check("day rule: uses the UTC day",
+  getMoonPhase(new Date("2026-11-24T20:00-05:00")).name === "Waning Gibbous");
+check("day rule: matches the calendar every hour",
+  calendar("2026").every((d) => {
+    for (let h = 0; h < 24; h++) {
+      if (getMoonPhase(new Date(`${d.date}T${String(h).padStart(2, "0")}:30Z`)).name !== d.name) return false;
+    }
+    return true;
+  }));
 
 // Face emoji option: 🌚 and 🌝 replace new and full moon, nothing else changes.
 check("faces: new moon is 🌚", getMoonPhase(knownNewMoon, { faces: true }).emoji === "\u{1F31A}");
@@ -150,7 +153,7 @@ check("calendar: JSON", calendarJSON("2026-10-03", "2026-10-05") ===
   '  {"date": "2026-10-05", "emoji": "🌘", "name": "Waning Crescent", "event_time": null, "age_days": 23.65, "illumination": 0.343}\n' +
   "]\n");
 check("calendar: JSON parses", JSON.parse(calendarJSON("2026")).length === 365);
-check("calendar: text", calendarText("2026-10") ===
+check("calendar: text, weeks from Monday", calendarText("2026-10", { weekStart: "monday" }) ===
   "October 2026\n" +
   "   Mo    Tu    We    Th    Fr    Sa    Su\n" +
   "                   1 🌖  2 🌖  3 🌖  4 🌗\n" +
@@ -163,7 +166,7 @@ check("calendar: text", calendarText("2026-10") ===
   "🌑 New Moon       2026-10-11 09:13 UTC\n" +
   "🌓 First Quarter  2026-10-18 18:24 UTC\n" +
   "🌕 Full Moon      2026-10-26 03:35 UTC\n");
-check("calendar: text spans months", calendarText("2026-10-30", "2026-11-02") ===
+check("calendar: text spans months, from Monday", calendarText("2026-10-30", "2026-11-02", { weekStart: "monday" }) ===
   "October 2026\n" +
   "   Mo    Tu    We    Th    Fr    Sa    Su\n" +
   "                        30 🌖 31 🌖\n" +
@@ -174,6 +177,46 @@ check("calendar: text spans months", calendarText("2026-10-30", "2026-11-02") ==
   " 2 🌗\n" +
   "\n" +
   "🌗 Last Quarter   2026-11-02 12:46 UTC\n");
+
+check("calendar: text, weeks from Sunday by default", calendarText("2026-10") ===
+  "October 2026\n" +
+  "   Su    Mo    Tu    We    Th    Fr    Sa\n" +
+  "                         1 🌖  2 🌖  3 🌖\n" +
+  " 4 🌗  5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘\n" +
+  "11 🌑 12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒\n" +
+  "18 🌓 19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔\n" +
+  "25 🌔 26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖\n" +
+  "\n" +
+  "🌗 Last Quarter   2026-10-04 00:02 UTC\n" +
+  "🌑 New Moon       2026-10-11 09:13 UTC\n" +
+  "🌓 First Quarter  2026-10-18 18:24 UTC\n" +
+  "🌕 Full Moon      2026-10-26 03:35 UTC\n");
+check("calendar: text spans months", calendarText("2026-10-30", "2026-11-02") ===
+  "October 2026\n" +
+  "   Su    Mo    Tu    We    Th    Fr    Sa\n" +
+  "                              30 🌖 31 🌖\n" +
+  "\n" +
+  "November 2026\n" +
+  "   Su    Mo    Tu    We    Th    Fr    Sa\n" +
+  " 1 🌖  2 🌗\n" +
+  "\n" +
+  "🌗 Last Quarter   2026-11-02 12:46 UTC\n");
+check("calendar: text without numbers", calendarText("2026-10", { numbers: false }) ===
+  "October 2026\n" +
+  "Su Mo Tu We Th Fr Sa\n" +
+  "            🌖 🌖 🌖\n" +
+  "🌗 🌘 🌘 🌘 🌘 🌘 🌘\n" +
+  "🌑 🌒 🌒 🌒 🌒 🌒 🌒\n" +
+  "🌓 🌔 🌔 🌔 🌔 🌔 🌔\n" +
+  "🌔 🌕 🌖 🌖 🌖 🌖 🌖\n" +
+  "\n" +
+  "🌗 Last Quarter   2026-10-04 00:02 UTC\n" +
+  "🌑 New Moon       2026-10-11 09:13 UTC\n" +
+  "🌓 First Quarter  2026-10-18 18:24 UTC\n" +
+  "🌕 Full Moon      2026-10-26 03:35 UTC\n");
+let badWeekStart = false;
+try { calendarText("2026", { weekStart: "funday" }); } catch (e) { badWeekStart = true; }
+check("calendar: rejects bad weekStart", badWeekStart);
 
 if (failures === 0) {
   console.log("\nAll checks passed.");

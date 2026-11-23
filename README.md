@@ -10,6 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#license)
 
 **Moon phase emoji for any date.** 月 (*tsuki*, "moon") + *moji*, as in emoji.
+In Japanese, tsukiMOJi is written in hiragana: **つきもじ**.
 
 tsukiMOJi is a tiny, dependency-free library that tells you what the moon looks
 like at any moment, as an emoji, a phase name, the moon's age in days, and how
@@ -251,12 +252,12 @@ calendar shows 🌔 because the full moon itself is on the 26th.
 
 ```
 October 2026
-   Mo    Tu    We    Th    Fr    Sa    Su
-                   1 🌖  2 🌖  3 🌖  4 🌗
- 5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘 11 🌑
-12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒 18 🌓
-19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔 25 🌔
-26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖
+   Su    Mo    Tu    We    Th    Fr    Sa
+                         1 🌖  2 🌖  3 🌖
+ 4 🌗  5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘
+11 🌑 12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒
+18 🌓 19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔
+25 🌔 26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖
 
 🌗 Last Quarter   2026-10-04 00:02 UTC
 🌑 New Moon       2026-10-11 09:13 UTC
@@ -264,8 +265,30 @@ October 2026
 🌕 Full Moon      2026-10-26 03:35 UTC
 ```
 
-Weeks start on Monday. A range covering several months prints one block per
-month.
+A range covering several months prints one block per month. The text
+calendar has two extra options:
+
+| Option | JavaScript | Python / Ruby | Default |
+| --- | --- | --- | --- |
+| First day of the week, any day name | `weekStart: "monday"` | `week_start="monday"` / `week_start: :monday` | Sunday |
+| Day numbers in the grid | `numbers: false` | `numbers=False` / `numbers: false` | shown |
+
+`calendarText("2026-10", { numbers: false })` gives just the emoji:
+
+```
+October 2026
+Su Mo Tu We Th Fr Sa
+            🌖 🌖 🌖
+🌗 🌘 🌘 🌘 🌘 🌘 🌘
+🌑 🌒 🌒 🌒 🌒 🌒 🌒
+🌓 🌔 🌔 🌔 🌔 🌔 🌔
+🌔 🌕 🌖 🌖 🌖 🌖 🌖
+
+🌗 Last Quarter   2026-10-04 00:02 UTC
+🌑 New Moon       2026-10-11 09:13 UTC
+🌓 First Quarter  2026-10-18 18:24 UTC
+🌕 Full Moon      2026-10-26 03:35 UTC
+```
 
 ### CSV and JSON
 
@@ -310,9 +333,10 @@ neighbouring day. See [Accuracy](#accuracy).
 2. Divide by the average length of a lunar cycle, the synodic month
    (29.530588853 days). The fractional part says how far into the current cycle
    that moment falls, from 0 (new moon) to just under 1.
-3. Map that fraction onto the eight phases. Each phase covers an eighth of the
-   cycle, centered on its exact point, so "Full Moon" covers the days on either
-   side of the true full moon.
+3. Pick the phase for that moment's UTC day. New moon, first quarter, full moon
+   and last quarter are exact moments a quarter cycle apart, so each one gets
+   only the day it happens on. The days in between get the crescent or gibbous
+   phase. The phase calendar uses the same rule, so the two always agree.
 4. Work out illumination from the same fraction with a cosine curve:
    `(1 - cos(2π × fraction)) / 2`.
 
@@ -347,28 +371,25 @@ Using `floor` (not truncation) keeps `age` in `[0, 1)` for negative `days` too.
 `age` is effectively the angle between the sun and moon as seen from Earth:
 0 is new moon, 0.25 first quarter, 0.5 full moon, 0.75 last quarter.
 
-**3. Phase index.** Eight phases, so each one gets 1/8 of the cycle. Without
-correction, `floor(age × 8)` would make "New Moon" start *at* the new moon and
-run 3.7 days after it. Instead, shifting by half a slot (1/16) centers each
-phase on its exact point:
+**3. Phase for the day.** New moon, first quarter, full moon and last quarter
+are exact moments, a quarter cycle (`Q = S / 4`, about 7.38 days) apart:
 
 ```
-index = floor((age + 1/16) × 8) mod 8
+event n = ref + n × Q        (n = 0 new, 1 first quarter, 2 full, 3 last quarter, 4 new, …)
 ```
 
-| Index | Phase | `age` range | Days into cycle |
-| --- | --- | --- | --- |
-| 0 | 🌑 New Moon | 15/16 – 1/16 (wraps) | 27.68 – 1.85 |
-| 1 | 🌒 Waxing Crescent | 1/16 – 3/16 | 1.85 – 5.54 |
-| 2 | 🌓 First Quarter | 3/16 – 5/16 | 5.54 – 9.23 |
-| 3 | 🌔 Waxing Gibbous | 5/16 – 7/16 | 9.23 – 12.92 |
-| 4 | 🌕 Full Moon | 7/16 – 9/16 | 12.92 – 16.61 |
-| 5 | 🌖 Waning Gibbous | 9/16 – 11/16 | 16.61 – 20.30 |
-| 6 | 🌗 Last Quarter | 11/16 – 13/16 | 20.30 – 23.99 |
-| 7 | 🌘 Waning Crescent | 13/16 – 15/16 | 23.99 – 27.68 |
+For the UTC day that starts at `d`, find the last event before the day ends,
+and check whether it falls inside the day:
 
-The `mod 8` folds the last half-slot (age ≥ 15/16, the days just before the
-next new moon) back into New Moon.
+```
+n     = ceil((d + 1 day − ref) / Q) − 1
+event = ref + n × Q
+index = (n mod 4) × 2          if event ≥ d   → 🌑 🌓 🌕 🌗, on the day it happens
+        (n mod 4) × 2 + 1      otherwise      → 🌒 🌔 🌖 🌘, the days in between
+```
+
+So "Full Moon" means the full moon happens that day, not that the moon is
+nearly full. The day before is still Waxing Gibbous, even at 99% lit.
 
 **4. Illumination.** Treat the moon as a sphere lit from one side, with the
 sun–moon angle `θ = 2π × age`. The lit fraction of the visible disc is:
@@ -387,7 +408,8 @@ slowly near new and full and fastest around the quarters.
 days          = 9491.2403
 cycles        = 9491.2403 / 29.530588853 = 321.4037
 age           = 0.4037                    → ageDays = 11.92
-index         = floor((0.4037 + 0.0625) × 8) mod 8 = floor(3.73) = 3   → 🌔 Waxing Gibbous
+n             = ceil((9491.2403 + 1) / 7.3826) − 1 = 1285   → first quarter on 2025-12-27, before this day
+index         = (1285 mod 4) × 2 + 1 = 3                               → 🌔 Waxing Gibbous
 illumination  = (1 − cos(2π × 0.4037)) / 2 = 0.911
 ```
 

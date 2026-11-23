@@ -80,18 +80,26 @@ to the next. If one fails, stop and report. Don't skip ahead.
 
 ### npm
 
-Sam's account has 2FA on writes. Run it in the background so the
-browser-approval link can be passed on:
+Sam's npm 2FA is a **passkey in Windows Hello**, so there is no 6-digit
+code. The passkey prompt only appears when npm runs in a real terminal. Run
+from here (no terminal), npm skips the browser step and fails with `EOTP`.
+The exception is just after Sam has logged in, when npm briefly lets
+publishes through without asking. So **Sam runs this step himself** in
+VS Code's terminal:
 
 ```sh
-cd npm && npm publish --auth-type=web
+cd ~/github/tsukimoji/npm && npm publish --auth-type=web
 ```
 
-Read the task output. If it prints an `https://www.npmjs.com/auth/...` URL,
-give it to Sam to approve. Sometimes it publishes straight away if he
-approved recently. Success looks like `+ tsukimoji@<version>`. If it says
-`EOTP`, Sam can run `npm publish --otp=<code>` in his own terminal instead.
-Not logged in: Sam runs `npm login`.
+npm prints an `https://www.npmjs.com/auth/cli/...` link and asks him to press
+Enter. That opens the browser, Windows Hello asks for his PIN or fingerprint,
+and the terminal ends with `+ tsukimoji@<version>`. Remind him to run it
+from the `npm` folder. Then confirm on the registry (step 5). If he's not
+logged in, he runs `npm login` first.
+
+If a run looks like it failed, the newest
+`~/AppData/Local/npm-cache/_logs/*-debug-0.log` shows what happened:
+`PUT 202` followed by `info ok` means it was accepted.
 
 ### PyPI
 

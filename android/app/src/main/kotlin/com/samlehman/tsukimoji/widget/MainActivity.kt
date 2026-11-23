@@ -161,7 +161,7 @@ private fun MoonPage(faces: Boolean, language: PhaseLanguage, openSettings: () -
     val c = LocalPalette.current
     var current by remember { mutableStateOf(ZonedDateTime.now()) }
     var picking by remember { mutableStateOf(false) }
-    val phase = Tsukimoji.phase(current.toInstant(), faces)
+    val phase = localPhase(current, faces)
     val index = Tsukimoji.PHASES.indexOfFirst { it.name == phase.name }
 
     Box(

@@ -38,8 +38,8 @@ check(failures, "name shortcut matches",
       Tsukimoji.name(half_cycle_later) == at_full_moon.name)
 
 # Moment at a given fraction of a cycle, some whole cycles from the reference.
-def at_cycle(cycles, offset_seconds = 0)
-  Tsukimoji::KNOWN_NEW_MOON + (cycles * Tsukimoji::SYNODIC_MONTH_SECONDS) + offset_seconds
+def at_cycle(cycles)
+  Tsukimoji::KNOWN_NEW_MOON + (cycles * Tsukimoji::SYNODIC_MONTH_SECONDS)
 end
 
 # Every phase at its exact point, in this cycle, before 2000 and well after.
@@ -51,16 +51,21 @@ end
   end
 end
 
-# Each phase changes halfway between exact points, at (2k + 1)/16.
-# The last boundary (15/16) wraps back round to New Moon.
-Tsukimoji::PHASES.each_with_index do |before, k|
-  after = Tsukimoji::PHASES[(k + 1) % 8]
-  boundary = (2 * k + 1) / 16.0
-  check(failures, "just before #{2 * k + 1}/16 is #{before[:name]}",
-        Tsukimoji.phase(at_cycle(boundary, -3600)).name == before[:name])
-  check(failures, "just after #{2 * k + 1}/16 is #{after[:name]}",
-        Tsukimoji.phase(at_cycle(boundary, 3600)).name == after[:name])
-end
+# Day rule: full moon (2026-11-24 16:19 UTC) only on its UTC day.
+check(failures, "day rule: day before full moon is gibbous",
+      Tsukimoji.phase(Time.utc(2026, 11, 23, 23, 0)).name == "Waxing Gibbous")
+check(failures, "day rule: full moon from the start of its day",
+      Tsukimoji.phase(Time.utc(2026, 11, 24, 0, 30)).name == "Full Moon")
+check(failures, "day rule: full moon to the end of its day",
+      Tsukimoji.phase(Time.utc(2026, 11, 24, 23, 30)).name == "Full Moon")
+check(failures, "day rule: day after full moon is waning",
+      Tsukimoji.phase(Time.utc(2026, 11, 25, 0, 30)).name == "Waning Gibbous")
+check(failures, "day rule: uses the UTC day",
+      Tsukimoji.phase(Time.new(2026, 11, 24, 20, 0, 0, "-05:00")).name == "Waning Gibbous")
+check(failures, "day rule: matches the calendar every hour",
+      Tsukimoji.calendar("2026").all? do |d|
+        (0...24).all? { |h| Tsukimoji.phase(Time.utc(d.date.year, d.date.month, d.date.day, h, 30)).name == d.name }
+      end)
 
 # Face emoji option: 🌚 and 🌝 replace new and full moon, nothing else changes.
 check(failures, "faces: new moon is 🌚", Tsukimoji.phase(Tsukimoji::KNOWN_NEW_MOON, faces: true).emoji == "\u{1F31A}")
@@ -142,7 +147,7 @@ check(failures, "calendar: JSON", Tsukimoji.calendar_json("2026-10-03", "2026-10
   "]\n")
 require "json"
 check(failures, "calendar: JSON parses", JSON.parse(Tsukimoji.calendar_json("2026")).size == 365)
-check(failures, "calendar: text", Tsukimoji.calendar_text("2026-10") ==
+check(failures, "calendar: text, weeks from Monday", Tsukimoji.calendar_text("2026-10", week_start: :monday) ==
   "October 2026\n" \
   "   Mo    Tu    We    Th    Fr    Sa    Su\n" \
   "                   1 🌖  2 🌖  3 🌖  4 🌗\n" \
@@ -155,7 +160,8 @@ check(failures, "calendar: text", Tsukimoji.calendar_text("2026-10") ==
   "🌑 New Moon       2026-10-11 09:13 UTC\n" \
   "🌓 First Quarter  2026-10-18 18:24 UTC\n" \
   "🌕 Full Moon      2026-10-26 03:35 UTC\n")
-check(failures, "calendar: text spans months", Tsukimoji.calendar_text("2026-10-30", "2026-11-02") ==
+check(failures, "calendar: text spans months, from Monday",
+      Tsukimoji.calendar_text("2026-10-30", "2026-11-02", week_start: :monday) ==
   "October 2026\n" \
   "   Mo    Tu    We    Th    Fr    Sa    Su\n" \
   "                        30 🌖 31 🌖\n" \
@@ -166,6 +172,50 @@ check(failures, "calendar: text spans months", Tsukimoji.calendar_text("2026-10-
   " 2 🌗\n" \
   "\n" \
   "🌗 Last Quarter   2026-11-02 12:46 UTC\n")
+
+check(failures, "calendar: text, weeks from Sunday by default", Tsukimoji.calendar_text("2026-10") ==
+  "October 2026\n" \
+  "   Su    Mo    Tu    We    Th    Fr    Sa\n" \
+  "                         1 🌖  2 🌖  3 🌖\n" \
+  " 4 🌗  5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘\n" \
+  "11 🌑 12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒\n" \
+  "18 🌓 19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔\n" \
+  "25 🌔 26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖\n" \
+  "\n" \
+  "🌗 Last Quarter   2026-10-04 00:02 UTC\n" \
+  "🌑 New Moon       2026-10-11 09:13 UTC\n" \
+  "🌓 First Quarter  2026-10-18 18:24 UTC\n" \
+  "🌕 Full Moon      2026-10-26 03:35 UTC\n")
+check(failures, "calendar: text spans months", Tsukimoji.calendar_text("2026-10-30", "2026-11-02") ==
+  "October 2026\n" \
+  "   Su    Mo    Tu    We    Th    Fr    Sa\n" \
+  "                              30 🌖 31 🌖\n" \
+  "\n" \
+  "November 2026\n" \
+  "   Su    Mo    Tu    We    Th    Fr    Sa\n" \
+  " 1 🌖  2 🌗\n" \
+  "\n" \
+  "🌗 Last Quarter   2026-11-02 12:46 UTC\n")
+check(failures, "calendar: text without numbers", Tsukimoji.calendar_text("2026-10", numbers: false) ==
+  "October 2026\n" \
+  "Su Mo Tu We Th Fr Sa\n" \
+  "            🌖 🌖 🌖\n" \
+  "🌗 🌘 🌘 🌘 🌘 🌘 🌘\n" \
+  "🌑 🌒 🌒 🌒 🌒 🌒 🌒\n" \
+  "🌓 🌔 🌔 🌔 🌔 🌔 🌔\n" \
+  "🌔 🌕 🌖 🌖 🌖 🌖 🌖\n" \
+  "\n" \
+  "🌗 Last Quarter   2026-10-04 00:02 UTC\n" \
+  "🌑 New Moon       2026-10-11 09:13 UTC\n" \
+  "🌓 First Quarter  2026-10-18 18:24 UTC\n" \
+  "🌕 Full Moon      2026-10-26 03:35 UTC\n")
+bad_week_start = begin
+  Tsukimoji.calendar_text("2026", week_start: :funday)
+  false
+rescue ArgumentError
+  true
+end
+check(failures, "calendar: rejects bad week_start", bad_week_start)
 
 if failures.empty?
   puts "\nAll checks passed."

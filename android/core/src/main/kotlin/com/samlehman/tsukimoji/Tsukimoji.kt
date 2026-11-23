@@ -42,11 +42,19 @@ object Tsukimoji {
     /** Optional face emoji, by phase index: 🌚 for New Moon, 🌝 for Full Moon. */
     val FACES: Map<Int, String> = mapOf(0 to "🌚", 4 to "🌝")
 
-    /** The moon phase at [at] (defaults to now). Pass [faces] for 🌚 and 🌝. */
+    /**
+     * The moon phase at [at] (defaults to now). Pass [faces] for 🌚 and 🌝.
+     *
+     * The phase is the one for [at]'s UTC day, the same as [calendar]: new
+     * moon, first quarter, full moon and last quarter only on the day they
+     * happen, crescent or gibbous on the days in between. `ageDays` and
+     * `illumination` are for the exact moment.
+     */
     fun phase(at: Instant = Instant.now(), faces: Boolean = false): MoonPhase {
-        val cycles = (at.toEpochMilli() - KNOWN_NEW_MOON_MS) / SYNODIC_MONTH_MS
+        val ms = at.toEpochMilli().toDouble()
+        val cycles = (ms - KNOWN_NEW_MOON_MS) / SYNODIC_MONTH_MS
         val age = ((cycles % 1) + 1) % 1
-        val index = floor((age + 1.0 / 16) * 8).toInt() % 8
+        val (index, _) = dayPhase(floor(ms / DAY_MS) * DAY_MS)
         val illumination = (1 - cos(age * 2 * Math.PI)) / 2
         return MoonPhase(
             emoji = pick(index, faces),
@@ -76,23 +84,28 @@ object Tsukimoji {
         var date = from
         while (!date.isAfter(to)) {
             val day = date.toEpochDay() * DAY_MS
-            // The last principal phase before the end of this day.
-            val n = ceil((day + DAY_MS - KNOWN_NEW_MOON_MS) / QUARTER_MS).toLong() - 1
-            val eventMs = KNOWN_NEW_MOON_MS + n * QUARTER_MS
-            val isEvent = eventMs >= day
-            val index = Math.floorMod(n, 4L).toInt() * 2 + if (isEvent) 0 else 1
+            val (index, eventMs) = dayPhase(day)
             val noon = phase(Instant.ofEpochMilli((day + DAY_MS / 2).toLong()))
             days += CalendarDay(
                 date = date,
                 emoji = pick(index, faces),
                 name = PHASES[index].name,
-                eventTime = if (isEvent) Instant.ofEpochMilli(eventMs.toLong()) else null,
+                eventTime = eventMs?.let { Instant.ofEpochMilli(it.toLong()) },
                 ageDays = noon.ageDays,
                 illumination = noon.illumination,
             )
             date = date.plusDays(1)
         }
         return days
+    }
+
+    /** The phase of the UTC day that starts at [day] ms: phase index and event ms, or null. */
+    private fun dayPhase(day: Double): Pair<Int, Double?> {
+        // The last principal phase before the end of this day.
+        val n = ceil((day + DAY_MS - KNOWN_NEW_MOON_MS) / QUARTER_MS).toLong() - 1
+        val eventMs = KNOWN_NEW_MOON_MS + n * QUARTER_MS
+        val isEvent = eventMs >= day
+        return Math.floorMod(n, 4L).toInt() * 2 + (if (isEvent) 0 else 1) to (if (isEvent) eventMs else null)
     }
 
     private fun pick(index: Int, faces: Boolean): String =

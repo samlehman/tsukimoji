@@ -13,6 +13,8 @@ library implemented three times, once per language, published under the name
   uppercase "MOJ", lowercase "i". Use this in READMEs, docs, descriptions,
   titles and the logo's accessible text. Never write "Tsukimoji" or
   "TsukiMoji", even at the start of a sentence.
+- In Japanese, the name is written in hiragana: **つきもじ**. Not 月文字, which
+  is already used in Japan for moon-emoji text art, and not katakana.
 - Inside code, only user-facing text gets the branding: comments, docstrings,
   package descriptions, page titles and other strings a person reads.
 - Identifiers keep their technical forms. Don't rename variables, methods,
@@ -29,6 +31,7 @@ library implemented three times, once per language, published under the name
 | `npm/` | JS library: `index.js` (CommonJS, the real code), `index.mjs` (ESM wrapper re-exporting it), `index.d.ts` (types), `test.js` |
 | `python/` | `src/tsukimoji/__init__.py` (all code), `tests/test_tsukimoji.py`, `pyproject.toml` (setuptools) |
 | `ruby/` | `lib/tsukimoji.rb` (all code), `spec/tsukimoji_spec.rb`, `tsukimoji.gemspec` |
+| `android/` | Android home-screen widget (Kotlin, Gradle). `core/` is a Kotlin port of the phase and calendar maths with JUnit tests, including `calendar-2020-2031.csv`, a fixture generated from the JS library. `app/` has three Jetpack Glance widgets (Moon, Moon details, Moon calendar) and a settings page with a Moon faces switch and a Language choice (English or 日本語; the Japanese names live only in the app, in `PhaseLanguage.kt`). See Tests for how to build |
 | `README.md` | Main GitHub README covering all three languages |
 | `logo.svg`, `logo.png` | Main logo (1280×400): the emblem next to the "tsukiMOJi" wordmark. Used in the README header |
 | `logo-emblem.svg`, `logo-emblem.png` | The emblem alone (512×512): 月 on a white-and-green armoured plate, surrounded by 3 recursive rings of 8 moon phases |
@@ -43,10 +46,17 @@ All three use the same constants and formula and must give the same results
 for the same moment. Any change to behaviour goes into **all three**, with tests
 updated in all three.
 
+The Kotlin port in `android/core` follows the same rule for the phase and
+calendar (it has no CSV/JSON/text exports). After a change to either, regenerate
+its fixture: `node -e 'process.stdout.write(require("./npm/index.js").calendarCSV("2020","2031"))' > android/core/src/test/resources/calendar-2020-2031.csv`.
+
 - Synodic month: `29.530588853` days
 - Reference new moon: 2000-01-06 18:14 UTC
 - `age = frac((t - ref) / synodic)`, normalised into `[0, 1)`
-- Phase index: `floor((age + 1/16) * 8) % 8` (each phase is centered on its exact point)
+- Phase index: by UTC day, the same rule as the phase calendar (below), for
+  `getMoonPhase` / `get_moon_phase` / `phase` too. New, first quarter, full
+  and last quarter only on the day they happen; crescent/gibbous in between.
+  `ageDays`/`illumination` stay exact for the moment asked about.
 - Illumination: `(1 - cos(2π·age)) / 2`
 - Phases, in order: 🌑 New Moon, 🌒 Waxing Crescent, 🌓 First Quarter,
   🌔 Waxing Gibbous, 🌕 Full Moon, 🌖 Waning Gibbous, 🌗 Last Quarter,
@@ -67,7 +77,9 @@ The API names follow each language's conventions. Keep them that way:
 **Phase calendar.** Days are UTC. A principal phase (new, first quarter, full,
 last quarter) goes only on the day its exact time falls in; other days get the
 in-between phase. Event time = reference + n × synodic/4. `age_days` and
-`illumination` are sampled at 12:00 UTC. The CSV, JSON and text exports are
+`illumination` are sampled at 12:00 UTC. The text calendar starts weeks on Sunday
+by default (`weekStart` / `week_start`, any day name) and can hide day
+numbers (`numbers`). The CSV, JSON and text exports are
 hand-written (no csv/json library) and must be **byte-identical** across all
 three languages. The tests check exact expected strings, so a format change
 means updating those strings in all three test files.
@@ -84,6 +96,18 @@ cd npm && npm test
 cd python && python -m unittest discover tests
 cd ruby && ruby spec/tsukimoji_spec.rb
 ```
+
+Android (Kotlin port tests, then the widget APK). Gradle runs on Android
+Studio's bundled Java 25:
+
+```sh
+export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
+cd android && ./gradlew :core:test :app:assembleDebug
+"$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Versions (Nov 2026): Gradle 9.8.2, Android Gradle plugin 9.5 (compiles Kotlin
+itself, so no `kotlin.android` plugin), Kotlin 2.4.21, compileSdk 37.
 
 ## Packaging gotchas
 

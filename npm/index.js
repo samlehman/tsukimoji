@@ -30,6 +30,11 @@ const FACES = { 0: "\u{1F31A}", 4: "\u{1F31D}" };
 /**
  * Returns the moon phase for the given date (defaults to now).
  * Pass `{ faces: true }` to get 🌚 and 🌝 for new and full moons.
+ *
+ * The phase is the one for the date's UTC day, the same as `calendar()`: new
+ * moon, first quarter, full moon and last quarter only on the day they happen,
+ * crescent or gibbous on the days in between. `ageDays` and `illumination` are
+ * for the exact moment.
  * @param {Date} [date]
  * @param {{faces?: boolean}} [options]
  * @returns {{emoji: string, name: string, ageDays: number, illumination: number}}
@@ -37,7 +42,7 @@ const FACES = { 0: "\u{1F31A}", 4: "\u{1F31D}" };
 function getMoonPhase(date = new Date(), { faces = false } = {}) {
   const cycles = (date.getTime() - KNOWN_NEW_MOON_MS) / SYNODIC_MONTH_MS;
   const age = ((cycles % 1) + 1) % 1;
-  const index = Math.floor((age + 1 / 16) * 8) % 8;
+  const [index] = dayPhase(Math.floor(date.getTime() / DAY_MS) * DAY_MS);
   const illumination = (1 - Math.cos(age * 2 * Math.PI)) / 2;
   const phase = PHASES[index];
   return {
@@ -67,6 +72,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const QUARTER_MS = SYNODIC_MONTH_MS / 4;
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
   "August", "September", "October", "November", "December"];
+const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+// The phase of the UTC day that starts at `dayMs`: [phase index, event ms or null].
+function dayPhase(dayMs) {
+  // The last principal phase before the end of this day.
+  const n = Math.ceil((dayMs + DAY_MS - KNOWN_NEW_MOON_MS) / QUARTER_MS) - 1;
+  const eventMs = KNOWN_NEW_MOON_MS + n * QUARTER_MS;
+  const isEvent = eventMs >= dayMs;
+  return [(((n % 4) + 4) % 4) * 2 + (isEvent ? 0 : 1), isEvent ? eventMs : null];
+}
 
 function utcDay(year, monthIndex, day) {
   const t = new Date(0);
@@ -120,17 +135,13 @@ function calendar(from, to, options) {
 
   const days = [];
   for (let day = start; day <= end; day += DAY_MS) {
-    // The last principal phase before the end of this day.
-    const n = Math.ceil((day + DAY_MS - KNOWN_NEW_MOON_MS) / QUARTER_MS) - 1;
-    const eventMs = KNOWN_NEW_MOON_MS + n * QUARTER_MS;
-    const isEvent = eventMs >= day;
-    const index = (((n % 4) + 4) % 4) * 2 + (isEvent ? 0 : 1);
+    const [index, eventMs] = dayPhase(day);
     const noon = getMoonPhase(new Date(day + DAY_MS / 2));
     days.push({
       date: new Date(day).toISOString().slice(0, 10),
       emoji: (faces && FACES[index]) || PHASES[index].emoji,
       name: PHASES[index].name,
-      eventTime: isEvent ? new Date(eventMs) : null,
+      eventTime: eventMs === null ? null : new Date(eventMs),
       ageDays: noon.ageDays,
       illumination: noon.illumination,
     });
@@ -163,10 +174,23 @@ function calendarJSON(from, to, options) {
 }
 
 /**
- * The calendar as plain text: a Monday-first grid per month, followed by that
- * month's exact new moon, quarter and full moon times.
+ * The calendar as plain text: a grid per month, followed by that month's exact
+ * new moon, quarter and full moon times. Weeks start on Sunday; pass
+ * `{ weekStart: "monday" }` (or any day name) to change that, and
+ * `{ numbers: false }` for a grid of just the emoji, without day numbers.
  */
 function calendarText(from, to, options) {
+  if (to && typeof to === "object" && !(to instanceof Date)) {
+    options = to;
+    to = undefined;
+  }
+  const { numbers = true, weekStart = "sunday" } = options || {};
+  const start = DAY_NAMES.indexOf(String(weekStart).toLowerCase());
+  if (start < 0) throw new RangeError(`weekStart must be a day name, got ${weekStart}`);
+  const headings = DAY_NAMES.map((_, i) => {
+    const day = DAY_NAMES[(start + i) % 7];
+    return day[0].toUpperCase() + day[1];
+  });
   const months = new Map();
   for (const d of calendar(from, to, options)) {
     const key = d.date.slice(0, 7);
@@ -179,16 +203,20 @@ function calendarText(from, to, options) {
     const year = Number(key.slice(0, 4));
     const month = Number(key.slice(5, 7));
     const length = new Date(utcDay(year, month, 0)).getUTCDate();
-    const offset = (new Date(utcDay(year, month - 1, 1)).getUTCDay() + 6) % 7;
+    const offset = (new Date(utcDay(year, month - 1, 1)).getUTCDay() - start + 7) % 7;
     const cells = new Array(offset + length).fill(null);
     for (const d of days) cells[offset + Number(d.date.slice(8)) - 1] = d;
 
-    const lines = [`${MONTH_NAMES[month - 1]} ${year}`, "   Mo    Tu    We    Th    Fr    Sa    Su"];
+    const lines = [`${MONTH_NAMES[month - 1]} ${year}`,
+      headings.map((h) => (numbers ? `   ${h}` : h)).join(" ")];
     for (let i = 0; i < cells.length; i += 7) {
       const week = cells.slice(i, i + 7);
       while (week.length && !week[week.length - 1]) week.pop();
       if (!week.length) continue;
-      lines.push(week.map((d) => (d ? `${String(Number(d.date.slice(8))).padStart(2)} ${d.emoji}` : "     ")).join(" "));
+      lines.push(week.map((d) => {
+        if (!d) return numbers ? "     " : "  ";
+        return numbers ? `${String(Number(d.date.slice(8))).padStart(2)} ${d.emoji}` : d.emoji;
+      }).join(" "));
     }
     const events = days.filter((d) => d.eventTime);
     if (events.length) {

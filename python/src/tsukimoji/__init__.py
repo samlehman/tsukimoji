@@ -29,7 +29,7 @@ __all__ = [
     "calendar_text",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 SYNODIC_MONTH_DAYS = 29.530588853
 _SYNODIC_MONTH_SECONDS = SYNODIC_MONTH_DAYS * 24 * 60 * 60
@@ -68,16 +68,23 @@ def get_moon_phase(when: Optional[datetime] = None, *, faces: bool = False) -> M
 
     A naive ``datetime`` is treated as UTC. Pass ``faces=True`` to get
     🌚 and 🌝 for new and full moons.
+
+    The phase is the one for the UTC day of ``when``, the same as
+    ``calendar()``: new moon, first quarter, full moon and last quarter only on
+    the day they happen, crescent or gibbous on the days in between.
+    ``age_days`` and ``illumination`` are for the exact moment.
     """
     if when is None:
         when = datetime.now(timezone.utc)
     elif when.tzinfo is None:
         when = when.replace(tzinfo=timezone.utc)
+    else:
+        when = when.astimezone(timezone.utc)
 
     elapsed_seconds = (when - KNOWN_NEW_MOON) / timedelta(seconds=1)
     cycles = elapsed_seconds / _SYNODIC_MONTH_SECONDS
     age = ((cycles % 1) + 1) % 1
-    index = int((age + 1 / 16) * 8) % 8
+    index, _ = _day_phase(datetime(when.year, when.month, when.day, tzinfo=timezone.utc))
     illumination = (1 - math.cos(age * 2 * math.pi)) / 2
 
     phase_emoji, phase_name = PHASES[index]
@@ -113,6 +120,7 @@ _MONTH_NAMES = (
     "January", "February", "March", "April", "May", "June", "July",
     "August", "September", "October", "November", "December",
 )
+_DAY_NAMES = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 
 Span = Union[str, int, date]
 
@@ -125,6 +133,15 @@ class CalendarDay:
     event_time: Optional[datetime]
     age_days: float
     illumination: float
+
+
+def _day_phase(day_start: datetime) -> Tuple[int, Optional[datetime]]:
+    """The phase of the UTC day starting at ``day_start``: (phase index, event time or None)."""
+    # The last principal phase before the end of this day.
+    n = math.ceil((day_start + _DAY - KNOWN_NEW_MOON) / _QUARTER) - 1
+    event = KNOWN_NEW_MOON + n * _QUARTER
+    is_event = event >= day_start
+    return (n % 4) * 2 + (0 if is_event else 1), event if is_event else None
 
 
 def _last_of_month(year: int, month: int) -> date:
@@ -180,17 +197,13 @@ def calendar(start: Span, end: Optional[Span] = None, *, faces: bool = False) ->
     day = first
     while day <= last:
         day_start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
-        # The last principal phase before the end of this day.
-        n = math.ceil((day_start + _DAY - KNOWN_NEW_MOON) / _QUARTER) - 1
-        event = KNOWN_NEW_MOON + n * _QUARTER
-        is_event = event >= day_start
-        index = (n % 4) * 2 + (0 if is_event else 1)
+        index, event = _day_phase(day_start)
         noon = get_moon_phase(day_start + _DAY / 2)
         days.append(CalendarDay(
             date=day,
             emoji=(FACES.get(index) if faces else None) or PHASES[index][0],
             name=PHASES[index][1],
-            event_time=event if is_event else None,
+            event_time=event,
             age_days=noon.age_days,
             illumination=noon.illumination,
         ))
@@ -224,9 +237,23 @@ def calendar_json(start: Span, end: Optional[Span] = None, *, faces: bool = Fals
     return "[\n" + ",\n".join(rows) + "\n]\n"
 
 
-def calendar_text(start: Span, end: Optional[Span] = None, *, faces: bool = False) -> str:
-    """The calendar as plain text: a Monday-first grid per month, followed by
-    that month's exact new moon, quarter and full moon times."""
+def _text_cell(day: Optional[CalendarDay], numbers: bool) -> str:
+    if day is None:
+        return "     " if numbers else "  "
+    return f"{day.date.day:>2} {day.emoji}" if numbers else day.emoji
+
+
+def calendar_text(start: Span, end: Optional[Span] = None, *, faces: bool = False,
+                  numbers: bool = True, week_start: str = "sunday") -> str:
+    """The calendar as plain text: a grid per month, followed by that month's
+    exact new moon, quarter and full moon times. Weeks start on Sunday; pass
+    ``week_start="monday"`` (or any day name) to change that, and
+    ``numbers=False`` for a grid of just the emoji, without day numbers."""
+    try:
+        first_day = _DAY_NAMES.index(str(week_start).lower())
+    except ValueError:
+        raise ValueError(f"week_start must be a day name, got {week_start}") from None
+    headings = [_DAY_NAMES[(first_day + i) % 7][:2].title() for i in range(7)]
     months = {}
     for d in calendar(start, end, faces=faces):
         months.setdefault((d.date.year, d.date.month), []).append(d)
@@ -234,18 +261,20 @@ def calendar_text(start: Span, end: Optional[Span] = None, *, faces: bool = Fals
     blocks = []
     for (year, month), days in months.items():
         length = _last_of_month(year, month).day
-        offset = date(year, month, 1).weekday()
+        # weekday() counts from Monday = 0; _DAY_NAMES counts from Sunday = 0.
+        offset = ((date(year, month, 1).weekday() + 1) - first_day) % 7
         cells: List[Optional[CalendarDay]] = [None] * (offset + length)
         for d in days:
             cells[offset + d.date.day - 1] = d
 
-        lines = [f"{_MONTH_NAMES[month - 1]} {year}", "   Mo    Tu    We    Th    Fr    Sa    Su"]
+        header = " ".join(f"   {h}" if numbers else h for h in headings)
+        lines = [f"{_MONTH_NAMES[month - 1]} {year}", header]
         for i in range(0, len(cells), 7):
             week = cells[i:i + 7]
             while week and week[-1] is None:
                 week.pop()
             if week:
-                lines.append(" ".join(f"{d.date.day:>2} {d.emoji}" if d else "     " for d in week))
+                lines.append(" ".join(_text_cell(d, numbers) for d in week))
         events = [d for d in days if d.event_time]
         if events:
             lines.append("")

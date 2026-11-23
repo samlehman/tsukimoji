@@ -35,6 +35,8 @@ module Tsukimoji
   MONTH_NAMES = %w[January February March April May June July
                    August September October November December].freeze
 
+  DAY_NAMES = %w[sunday monday tuesday wednesday thursday friday saturday].freeze
+
   # Immutable result of a phase calculation.
   Phase = Struct.new(:emoji, :name, :age_days, :illumination, keyword_init: true) do
     def to_s
@@ -50,12 +52,17 @@ module Tsukimoji
   class << self
     # Returns a Tsukimoji::Phase for the given time (defaults to now, UTC).
     # Pass faces: true to get 🌚 and 🌝 for new and full moons.
+    #
+    # The phase is the one for the time's UTC day, the same as calendar: new
+    # moon, first quarter, full moon and last quarter only on the day they
+    # happen, crescent or gibbous on the days in between. age_days and
+    # illumination are for the exact moment.
     def phase(time = Time.now.utc, faces: false)
       time = time.utc
       elapsed_seconds = time.to_f - KNOWN_NEW_MOON.to_f
       cycles = elapsed_seconds / SYNODIC_MONTH_SECONDS
       age = ((cycles % 1) + 1) % 1
-      index = ((age + 1.0 / 16) * 8).floor % 8
+      index, = day_phase(Time.utc(time.year, time.month, time.day))
       illumination = (1 - Math.cos(age * 2 * Math::PI)) / 2
 
       data = PHASES[index]
@@ -91,17 +98,13 @@ module Tsukimoji
 
       (first..last).map do |day|
         day_start = Time.utc(day.year, day.month, day.day)
-        # The last principal phase before the end of this day.
-        n = ((day_start.to_f + 86_400 - KNOWN_NEW_MOON.to_f) / QUARTER_SECONDS).ceil - 1
-        event = KNOWN_NEW_MOON + (n * QUARTER_SECONDS)
-        is_event = event >= day_start
-        index = ((n % 4) * 2) + (is_event ? 0 : 1)
+        index, event = day_phase(day_start)
         noon = phase(day_start + 43_200)
         CalendarDay.new(
           date: day,
           emoji: (faces && FACES[index]) || PHASES[index][:emoji],
           name: PHASES[index][:name],
-          event_time: is_event ? event : nil,
+          event_time: event,
           age_days: noon.age_days,
           illumination: noon.illumination
         )
@@ -136,23 +139,30 @@ module Tsukimoji
 "
     end
 
-    # The calendar as plain text: a Monday-first grid per month, followed by
-    # that month's exact new moon, quarter and full moon times.
-    def calendar_text(from, to = nil, faces: false)
+    # The calendar as plain text: a grid per month, followed by that month's
+    # exact new moon, quarter and full moon times. Weeks start on Sunday; pass
+    # week_start: :monday (or any day name) to change that, and
+    # numbers: false for a grid of just the emoji, without day numbers.
+    def calendar_text(from, to = nil, faces: false, numbers: true, week_start: :sunday)
+      first_day = DAY_NAMES.index(week_start.to_s.downcase)
+      raise ArgumentError, "week_start must be a day name, got #{week_start}" if first_day.nil?
+
+      headings = Array.new(7) { |i| DAY_NAMES[(first_day + i) % 7][0, 2].capitalize }
       months = calendar(from, to, faces: faces).group_by { |d| [d.date.year, d.date.month] }
 
       blocks = months.map do |(year, month), days|
         length = Date.new(year, month, -1).day
-        offset = Date.new(year, month, 1).cwday - 1
+        offset = (Date.new(year, month, 1).wday - first_day) % 7
         cells = Array.new(offset + length)
         days.each { |d| cells[offset + d.date.day - 1] = d }
 
-        lines = ["#{MONTH_NAMES[month - 1]} #{year}", "   Mo    Tu    We    Th    Fr    Sa    Su"]
+        header = headings.map { |h| numbers ? "   #{h}" : h }.join(" ")
+        lines = ["#{MONTH_NAMES[month - 1]} #{year}", header]
         cells.each_slice(7) do |week|
           week.pop until week.empty? || week.last
           next if week.empty?
 
-          lines << week.map { |d| d ? "#{d.date.day.to_s.rjust(2)} #{d.emoji}" : "     " }.join(" ")
+          lines << week.map { |d| text_cell(d, numbers) }.join(" ")
         end
         events = days.select(&:event_time)
         unless events.empty?
@@ -172,6 +182,15 @@ module Tsukimoji
     end
 
     private
+
+    # The phase of the UTC day starting at +day_start+: [phase index, event time or nil].
+    def day_phase(day_start)
+      # The last principal phase before the end of this day.
+      n = ((day_start.to_f + 86_400 - KNOWN_NEW_MOON.to_f) / QUARTER_SECONDS).ceil - 1
+      event = KNOWN_NEW_MOON + (n * QUARTER_SECONDS)
+      is_event = event >= day_start
+      [((n % 4) * 2) + (is_event ? 0 : 1), is_event ? event : nil]
+    end
 
     # "2026", "2026-10", "2026-10-04", 2026, a Date or a Time -> [first day, last day].
     def span(value)
@@ -194,6 +213,12 @@ module Tsukimoji
       return [Date.new(year, month, 1), Date.new(year, month, -1)] if m[2]
 
       [Date.new(year, 1, 1), Date.new(year, 12, 31)]
+    end
+
+    def text_cell(day, numbers)
+      return numbers ? "     " : "  " if day.nil?
+
+      numbers ? "#{day.date.day.to_s.rjust(2)} #{day.emoji}" : day.emoji
     end
 
     # "2026-10-04T00:02Z": event times are only accurate to minutes at best.

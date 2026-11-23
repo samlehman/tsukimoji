@@ -1,6 +1,7 @@
 # tsukiMOJi
 
 Moon phase emoji for any date. 月 (tsuki, "moon") + moji, as in emoji.
+In Japanese: つきもじ.
 
 ```js
 const { getMoonPhase, emoji } = require("tsukimoji");

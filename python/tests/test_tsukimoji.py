@@ -61,16 +61,23 @@ class TestTsukimoji(unittest.TestCase):
                     self.assertEqual(phase.emoji, expected_emoji)
                     self.assertEqual(phase.name, expected_name)
 
-    def test_phase_boundaries(self):
-        # Each phase changes halfway between exact points, at (2k + 1)/16.
-        # The last boundary (15/16) wraps back round to New Moon.
-        hour = timedelta(hours=1)
-        for k, (_, before) in enumerate(PHASES):
-            after = PHASES[(k + 1) % 8][1]
-            boundary = (2 * k + 1) / 16
-            with self.subTest(boundary=f"{2 * k + 1}/16"):
-                self.assertEqual(get_moon_phase(_at_cycle(boundary) - hour).name, before)
-                self.assertEqual(get_moon_phase(_at_cycle(boundary) + hour).name, after)
+    def test_day_rule(self):
+        # Full moon (2026-11-24 16:19 UTC) only on its UTC day.
+        def at(day, hour, minute=30):
+            return datetime(2026, 11, day, hour, minute, tzinfo=timezone.utc)
+
+        self.assertEqual(get_moon_phase(at(23, 23, 0)).name, "Waxing Gibbous")
+        self.assertEqual(get_moon_phase(at(24, 0)).name, "Full Moon")
+        self.assertEqual(get_moon_phase(at(24, 23)).name, "Full Moon")
+        self.assertEqual(get_moon_phase(at(25, 0)).name, "Waning Gibbous")
+        baltimore = timezone(timedelta(hours=-5))
+        self.assertEqual(get_moon_phase(datetime(2026, 11, 24, 20, tzinfo=baltimore)).name, "Waning Gibbous")
+
+    def test_day_rule_matches_calendar(self):
+        for d in calendar("2026"):
+            for hour in range(24):
+                when = datetime(d.date.year, d.date.month, d.date.day, hour, 30, tzinfo=timezone.utc)
+                self.assertEqual(get_moon_phase(when).name, d.name, when)
 
     def test_faces(self):
         # 🌚 and 🌝 replace new and full moon, nothing else changes.
@@ -158,8 +165,8 @@ class TestCalendar(unittest.TestCase):
                          "]\n")
         self.assertEqual(len(json.loads(calendar_json("2026"))), 365)
 
-    def test_text(self):
-        self.assertEqual(calendar_text("2026-10"),
+    def test_text_from_monday(self):
+        self.assertEqual(calendar_text("2026-10", week_start="monday"),
                          "October 2026\n"
                          "   Mo    Tu    We    Th    Fr    Sa    Su\n"
                          "                   1 🌖  2 🌖  3 🌖  4 🌗\n"
@@ -173,8 +180,8 @@ class TestCalendar(unittest.TestCase):
                          "🌓 First Quarter  2026-10-18 18:24 UTC\n"
                          "🌕 Full Moon      2026-10-26 03:35 UTC\n")
 
-    def test_text_spans_months(self):
-        self.assertEqual(calendar_text("2026-10-30", "2026-11-02"),
+    def test_text_spans_months_from_monday(self):
+        self.assertEqual(calendar_text("2026-10-30", "2026-11-02", week_start="monday"),
                          "October 2026\n"
                          "   Mo    Tu    We    Th    Fr    Sa    Su\n"
                          "                        30 🌖 31 🌖\n"
@@ -185,6 +192,53 @@ class TestCalendar(unittest.TestCase):
                          " 2 🌗\n"
                          "\n"
                          "🌗 Last Quarter   2026-11-02 12:46 UTC\n")
+
+
+    def test_text_from_sunday_by_default(self):
+        self.assertEqual(calendar_text("2026-10"),
+                         "October 2026\n"
+                         "   Su    Mo    Tu    We    Th    Fr    Sa\n"
+                         "                         1 🌖  2 🌖  3 🌖\n"
+                         " 4 🌗  5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘\n"
+                         "11 🌑 12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒\n"
+                         "18 🌓 19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔\n"
+                         "25 🌔 26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖\n"
+                         "\n"
+                         "🌗 Last Quarter   2026-10-04 00:02 UTC\n"
+                         "🌑 New Moon       2026-10-11 09:13 UTC\n"
+                         "🌓 First Quarter  2026-10-18 18:24 UTC\n"
+                         "🌕 Full Moon      2026-10-26 03:35 UTC\n")
+
+    def test_text_spans_months(self):
+        self.assertEqual(calendar_text("2026-10-30", "2026-11-02"),
+                         "October 2026\n"
+                         "   Su    Mo    Tu    We    Th    Fr    Sa\n"
+                         "                              30 🌖 31 🌖\n"
+                         "\n"
+                         "November 2026\n"
+                         "   Su    Mo    Tu    We    Th    Fr    Sa\n"
+                         " 1 🌖  2 🌗\n"
+                         "\n"
+                         "🌗 Last Quarter   2026-11-02 12:46 UTC\n")
+
+    def test_text_without_numbers(self):
+        self.assertEqual(calendar_text("2026-10", numbers=False),
+                         "October 2026\n"
+                         "Su Mo Tu We Th Fr Sa\n"
+                         "            🌖 🌖 🌖\n"
+                         "🌗 🌘 🌘 🌘 🌘 🌘 🌘\n"
+                         "🌑 🌒 🌒 🌒 🌒 🌒 🌒\n"
+                         "🌓 🌔 🌔 🌔 🌔 🌔 🌔\n"
+                         "🌔 🌕 🌖 🌖 🌖 🌖 🌖\n"
+                         "\n"
+                         "🌗 Last Quarter   2026-10-04 00:02 UTC\n"
+                         "🌑 New Moon       2026-10-11 09:13 UTC\n"
+                         "🌓 First Quarter  2026-10-18 18:24 UTC\n"
+                         "🌕 Full Moon      2026-10-26 03:35 UTC\n")
+
+    def test_rejects_bad_week_start(self):
+        with self.assertRaises(ValueError):
+            calendar_text("2026", week_start="funday")
 
 
 def _at_cycle(cycles):

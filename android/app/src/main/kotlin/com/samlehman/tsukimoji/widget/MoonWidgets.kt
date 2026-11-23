@@ -43,7 +43,6 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.samlehman.tsukimoji.Tsukimoji
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.min
@@ -71,6 +70,8 @@ private object Armour {
     val muted = fixed(0xFF5B6770)
     val green = fixed(0xFF16A34A)
     val greenHi = fixed(0xFF2FD277)
+    val greenTint = fixed(0xFFDCF5E5)
+    val clear = fixed(0x00000000)
 }
 
 /** The face-emoji setting: this widget's own copy, or the saved one for new widgets. */
@@ -185,7 +186,7 @@ class MoonWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             Box(modifier = openApp.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Emoji(Tsukimoji.emoji(Instant.now(), facesSetting()), emojiSize(0.7f))
+                Emoji(localPhase(faces = facesSetting()).emoji, emojiSize(0.7f))
             }
         }
     }
@@ -231,7 +232,7 @@ private fun Gauge(illumination: Double) {
 private fun MoonDetails() {
     val faces = facesSetting()
     val language = languageSetting()
-    val phase = Tsukimoji.phase(Instant.now(), faces)
+    val phase = localPhase(faces = faces)
     val name = language.phaseName(phase.name).uppercase()
     val size = LocalSize.current
     Plate {
@@ -278,7 +279,7 @@ class MoonCalendarWidgetReceiver : GlanceAppWidgetReceiver() {
 private fun MoonCalendar() {
     val faces = facesSetting()
     val language = languageSetting()
-    val phase = Tsukimoji.phase(Instant.now(), faces)
+    val phase = localPhase(faces = faces)
     val size = LocalSize.current
     if (!size.fits(LARGE)) {
         MoonDetails()
@@ -309,15 +310,23 @@ private fun MoonCalendar() {
             Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 for (i in 0 until 7) {
                     val day = week.getOrNull(i)
-                    // Today gets a light grey armour panel.
+                    // Today gets a light grey armour panel. New, full and
+                    // quarter moon days get a pale green one and a green underline.
+                    val event = day?.eventTime != null
                     val cellModifier = GlanceModifier.defaultWeight().let {
-                        if (day?.date == today) it.background(Armour.panelLine).cornerRadius(5.dp) else it
+                        when {
+                            day?.date == today -> it.background(Armour.panelLine).cornerRadius(5.dp)
+                            event -> it.background(Armour.greenTint).cornerRadius(5.dp)
+                            else -> it
+                        }
                     }
                     Column(
-                        modifier = cellModifier.padding(vertical = 2.dp),
+                        modifier = cellModifier.padding(top = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Emoji(day?.emoji ?: "", emojiSp)
+                        // Every cell keeps the underline's space so the moons line up.
+                        Bar(if (event) Armour.green else Armour.clear, GlanceModifier.padding(horizontal = 4.dp), height = 2)
                     }
                 }
             }

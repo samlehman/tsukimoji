@@ -33,9 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.samlehman.tsukimoji.Tsukimoji
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 /** The settings page, opened from the main page's SETTINGS button. */
 class SettingsActivity : ComponentActivity() {
@@ -62,7 +60,7 @@ private fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     var faces by remember { mutableStateOf(WidgetSettings.faces(context)) }
     var language by remember { mutableStateOf(WidgetSettings.language(context)) }
-    val today = Tsukimoji.phase(Instant.now(), faces)
+    val today = localPhase(faces = faces)
 
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),

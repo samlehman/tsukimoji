@@ -17,11 +17,10 @@ import kotlin.math.abs
 // always agrees with the published libraries.
 class TsukimojiTest {
     private val synodicMs = Tsukimoji.SYNODIC_MONTH_DAYS * 24 * 60 * 60 * 1000
-    private val hourMs = 60 * 60 * 1000L
 
     /** Moment at a given number of cycles (whole or fractional) from the reference. */
-    private fun atCycle(cycles: Double, offsetMs: Long = 0): Instant =
-        Instant.ofEpochMilli((Tsukimoji.KNOWN_NEW_MOON.toEpochMilli() + cycles * synodicMs + offsetMs).toLong())
+    private fun atCycle(cycles: Double): Instant =
+        Instant.ofEpochMilli((Tsukimoji.KNOWN_NEW_MOON.toEpochMilli() + cycles * synodicMs).toLong())
 
     @Test
     fun newMoonInstant() {
@@ -58,14 +57,22 @@ class TsukimojiTest {
     }
 
     @Test
-    fun phaseBoundaries() {
-        // Each phase changes halfway between exact points, at (2k + 1)/16.
-        // The last boundary (15/16) wraps back round to New Moon.
-        Tsukimoji.PHASES.forEachIndexed { k, before ->
-            val after = Tsukimoji.PHASES[(k + 1) % 8]
-            val boundary = (2 * k + 1) / 16.0
-            assertEquals(before.name, Tsukimoji.phase(atCycle(boundary, -hourMs)).name)
-            assertEquals(after.name, Tsukimoji.phase(atCycle(boundary, hourMs)).name)
+    fun dayRule() {
+        // Full moon (2026-11-24 16:19 UTC) only on its UTC day.
+        assertEquals("Waxing Gibbous", Tsukimoji.name(Instant.parse("2026-11-23T23:00:00Z")))
+        assertEquals("Full Moon", Tsukimoji.name(Instant.parse("2026-11-24T00:30:00Z")))
+        assertEquals("Full Moon", Tsukimoji.name(Instant.parse("2026-11-24T23:30:00Z")))
+        assertEquals("Waning Gibbous", Tsukimoji.name(Instant.parse("2026-11-25T00:30:00Z")))
+        assertEquals("Waning Gibbous", Tsukimoji.name(Instant.parse("2026-11-24T20:00:00-05:00")))
+    }
+
+    @Test
+    fun dayRuleMatchesCalendar() {
+        for (day in Tsukimoji.calendar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))) {
+            for (hour in 0 until 24) {
+                val at = day.date.atTime(hour, 30).toInstant(ZoneOffset.UTC)
+                assertEquals(day.name, Tsukimoji.name(at), at.toString())
+            }
         }
     }
 
