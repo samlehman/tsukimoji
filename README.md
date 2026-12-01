@@ -80,6 +80,7 @@ emoji(new Date("2026-10-26T04:00:00Z"), { faces: true }); // "🌝"
 | `name(date?)` | Just the phase name. |
 | `calendar(from, to?, { faces? })` | One entry per day; see [Phase calendar](#phase-calendar). |
 | `calendarCSV`, `calendarJSON`, `calendarText` | The same days as a CSV, JSON or text string. |
+| `calendarICS` | New moons, quarters and full moons as an iCalendar (.ics) file. |
 | `PHASES` | The eight `{ emoji, name }` phases, in order. |
 | `FACES` | Face emoji used with `faces: true`, by phase index: `{ 0: "🌚", 4: "🌝" }`. |
 | `SYNODIC_MONTH_DAYS` | Length of a lunar cycle, `29.530588853`. |
@@ -121,6 +122,7 @@ frozen `MoonPhase` dataclass.
 | `name(when=None)` | Just the phase name. |
 | `calendar(start, end=None, *, faces=False)` | List of `CalendarDay`; see [Phase calendar](#phase-calendar). |
 | `calendar_csv`, `calendar_json`, `calendar_text` | The same days as a CSV, JSON or text string. |
+| `calendar_ics` | New moons, quarters and full moons as an iCalendar (.ics) file. |
 | `PHASES` | Tuple of the eight `(emoji, name)` pairs, in order. |
 | `FACES` | Face emoji used with `faces=True`, by phase index: `{0: "🌚", 4: "🌝"}`. |
 | `SYNODIC_MONTH_DAYS` | Length of a lunar cycle, `29.530588853`. |
@@ -164,6 +166,7 @@ Tsukimoji.emoji(Time.utc(2026, 10, 26, 4), faces: true) # => "🌝"
 | `Tsukimoji.name(time = Time.now.utc)` | Just the phase name. |
 | `Tsukimoji.calendar(from, to = nil, faces: false)` | Array of `Tsukimoji::CalendarDay`; see [Phase calendar](#phase-calendar). |
 | `Tsukimoji.calendar_csv`, `calendar_json`, `calendar_text` | The same days as a CSV, JSON or text string. |
+| `Tsukimoji.calendar_ics` | New moons, quarters and full moons as an iCalendar (.ics) file. |
 | `Tsukimoji::PHASES` | Array of the eight `{ emoji:, name: }` phases, in order. |
 | `Tsukimoji::FACES` | Face emoji used with `faces: true`, by phase index: `{ 0 => "🌚", 4 => "🌝" }`. |
 | `Tsukimoji::SYNODIC_MONTH_DAYS` | Length of a lunar cycle, `29.530588853`. |
@@ -197,8 +200,8 @@ The eight phases:
 ## Phase calendar
 
 `calendar` gives one entry per day for a day, a month, a year, or a range of
-any of them. The same call is also available as CSV, JSON or a plain-text
-calendar.
+any of them. The same call is also available as CSV, JSON, a plain-text
+calendar or an iCalendar file.
 
 | You pass | You get |
 | --- | --- |
@@ -220,6 +223,7 @@ single day. All days are UTC.
 | CSV | `calendarCSV(...)` | `calendar_csv(...)` | `Tsukimoji.calendar_csv(...)` |
 | JSON | `calendarJSON(...)` | `calendar_json(...)` | `Tsukimoji.calendar_json(...)` |
 | Text | `calendarText(...)` | `calendar_text(...)` | `Tsukimoji.calendar_text(...)` |
+| iCalendar | `calendarICS(...)` | `calendar_ics(...)` | `Tsukimoji.calendar_ics(...)` |
 
 All of them take the `faces` option too. The exports are strings, so saving
 one is a single call:
@@ -322,6 +326,48 @@ The files are identical whichever language makes them. Column names use
 `snake_case` in all three, so a file made in JavaScript reads the same as one
 made in Python or Ruby. In memory, the JavaScript fields are `eventTime` and
 `ageDays`.
+
+### iCalendar
+
+`calendarICS` turns the new moons, quarters and full moons in a range into an
+`.ics` file, with one event at the exact time of each. Import it into Google,
+Apple or Outlook Calendar, or host it somewhere and subscribe to it. Your
+calendar app shows each event in your own time zone.
+
+```js
+fs.writeFileSync("moon-2027.ics", calendarICS("2027", { faces: true }));
+```
+
+```python
+Path("moon-2027.ics").write_bytes(calendar_ics(2027, faces=True).encode())
+```
+
+```ruby
+File.binwrite("moon-2027.ics", Tsukimoji.calendar_ics(2027, faces: true))
+```
+
+`calendarICS("2026-10-03", "2026-10-05")`:
+
+```
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tsukiMOJi//Moon phases//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:tsukiMOJi moon phases
+BEGIN:VEVENT
+UID:20261004T000200Z@tsukimoji
+DTSTAMP:20261004T000200Z
+DTSTART:20261004T000200Z
+SUMMARY:🌗 Last Quarter
+TRANSP:TRANSPARENT
+END:VEVENT
+END:VCALENDAR
+```
+
+Lines end in CRLF, as the format requires, so write the file as bytes (Python
+and Ruby would otherwise change the line endings on Windows). Events take no
+time and are marked free, so they never block your calendar. Like the other
+exports, the file is identical whichever language makes it.
 
 Event times use the same average lunar cycle as everything else, so they can
 be several hours out, and an event close to midnight can land on the
@@ -442,6 +488,9 @@ cd python && python -m unittest discover tests
 cd ruby && ruby spec/tsukimoji_spec.rb
 ```
 
+`bash scripts/check-exports.sh` checks that all three languages still write
+byte-identical CSV, JSON, text and iCalendar files.
+
 If you change the algorithm, change it in all three languages and make sure
 every test suite still passes, so the libraries keep giving identical results.
 
@@ -452,6 +501,7 @@ offer:
 
 - [ ] **Next and previous phases**: dates of the next full moon, new moon, and quarters.
 - [x] **Phase calendar**: phases for any day, month or year range, as data, CSV, JSON or text.
+- [x] **iCalendar export**: new moons, quarters and full moons as an `.ics` file for any calendar app.
 - [ ] **Southern Hemisphere option**: flip waxing and waning emoji.
 - [x] **Moon face emoji**: 🌚 and 🌝 for new and full moons, with the `faces` option.
 - [ ] **Translated phase names**: starting with Japanese (新月, 満月, and so on).

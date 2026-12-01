@@ -15,6 +15,7 @@ from tsukimoji import (  # noqa: E402
     calendar_csv,
     calendar_json,
     calendar_text,
+    calendar_ics,
     emoji,
     get_moon_phase,
     name,
@@ -164,6 +165,26 @@ class TestCalendar(unittest.TestCase):
                          '  {"date": "2026-10-05", "emoji": "🌘", "name": "Waning Crescent", "event_time": null, "age_days": 23.65, "illumination": 0.343}\n'
                          "]\n")
         self.assertEqual(len(json.loads(calendar_json("2026"))), 365)
+
+    def test_ics(self):
+        self.assertEqual(calendar_ics("2026-10-03", "2026-10-05"),
+                         "BEGIN:VCALENDAR\r\n"
+                         "VERSION:2.0\r\n"
+                         "PRODID:-//tsukiMOJi//Moon phases//EN\r\n"
+                         "CALSCALE:GREGORIAN\r\n"
+                         "X-WR-CALNAME:tsukiMOJi moon phases\r\n"
+                         "BEGIN:VEVENT\r\n"
+                         "UID:20261004T000200Z@tsukimoji\r\n"
+                         "DTSTAMP:20261004T000200Z\r\n"
+                         "DTSTART:20261004T000200Z\r\n"
+                         "SUMMARY:🌗 Last Quarter\r\n"
+                         "TRANSP:TRANSPARENT\r\n"
+                         "END:VEVENT\r\n"
+                         "END:VCALENDAR\r\n")
+        self.assertEqual(calendar_ics("2026-10").count("BEGIN:VEVENT"), 4)
+        self.assertIn("SUMMARY:\U0001F31D Full Moon\r\n", calendar_ics("2026-10-26", faces=True))
+        self.assertEqual(calendar_ics("2026-10-05"),
+                         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tsukiMOJi//Moon phases//EN\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:tsukiMOJi moon phases\r\nEND:VCALENDAR\r\n")
 
     def test_text_from_monday(self):
         self.assertEqual(calendar_text("2026-10", week_start="monday"),

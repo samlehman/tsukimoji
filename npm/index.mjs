@@ -8,6 +8,7 @@ export const {
   calendarCSV,
   calendarJSON,
   calendarText,
+  calendarICS,
   PHASES,
   FACES,
   SYNODIC_MONTH_DAYS,

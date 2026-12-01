@@ -54,6 +54,9 @@ export declare function calendarCSV(from: CalendarSpan, options?: MoonPhaseOptio
 export declare function calendarCSV(from: CalendarSpan, to?: CalendarSpan | null, options?: MoonPhaseOptions): string;
 export declare function calendarJSON(from: CalendarSpan, options?: MoonPhaseOptions): string;
 export declare function calendarJSON(from: CalendarSpan, to?: CalendarSpan | null, options?: MoonPhaseOptions): string;
+/** New moons, quarters and full moons as an iCalendar (.ics) file, with CRLF line endings. */
+export declare function calendarICS(from: CalendarSpan, options?: MoonPhaseOptions): string;
+export declare function calendarICS(from: CalendarSpan, to?: CalendarSpan | null, options?: MoonPhaseOptions): string;
 export declare function calendarText(from: CalendarSpan, options?: CalendarTextOptions): string;
 export declare function calendarText(from: CalendarSpan, to?: CalendarSpan | null, options?: CalendarTextOptions): string;
 
@@ -65,6 +68,7 @@ declare const _default: {
   calendarCSV: typeof calendarCSV;
   calendarJSON: typeof calendarJSON;
   calendarText: typeof calendarText;
+  calendarICS: typeof calendarICS;
   PHASES: typeof PHASES;
   FACES: typeof FACES;
   SYNODIC_MONTH_DAYS: typeof SYNODIC_MONTH_DAYS;

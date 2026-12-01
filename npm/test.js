@@ -9,6 +9,7 @@ const {
   calendarCSV,
   calendarJSON,
   calendarText,
+  calendarICS,
   PHASES,
   FACES,
   SYNODIC_MONTH_DAYS,
@@ -152,6 +153,26 @@ check("calendar: JSON", calendarJSON("2026-10-03", "2026-10-05") ===
   '  {"date": "2026-10-04", "emoji": "🌗", "name": "Last Quarter", "event_time": "2026-10-04T00:02Z", "age_days": 22.65, "illumination": 0.447},\n' +
   '  {"date": "2026-10-05", "emoji": "🌘", "name": "Waning Crescent", "event_time": null, "age_days": 23.65, "illumination": 0.343}\n' +
   "]\n");
+check("calendar: iCal", calendarICS("2026-10-03", "2026-10-05") ===
+  "BEGIN:VCALENDAR\r\n" +
+  "VERSION:2.0\r\n" +
+  "PRODID:-//tsukiMOJi//Moon phases//EN\r\n" +
+  "CALSCALE:GREGORIAN\r\n" +
+  "X-WR-CALNAME:tsukiMOJi moon phases\r\n" +
+  "BEGIN:VEVENT\r\n" +
+  "UID:20261004T000200Z@tsukimoji\r\n" +
+  "DTSTAMP:20261004T000200Z\r\n" +
+  "DTSTART:20261004T000200Z\r\n" +
+  "SUMMARY:🌗 Last Quarter\r\n" +
+  "TRANSP:TRANSPARENT\r\n" +
+  "END:VEVENT\r\n" +
+  "END:VCALENDAR\r\n");
+check("calendar: iCal has one event per principal phase",
+  calendarICS("2026-10").split("BEGIN:VEVENT").length - 1 === 4);
+check("calendar: iCal full moon face",
+  calendarICS("2026-10-26", { faces: true }).includes("SUMMARY:\u{1F31D} Full Moon\r\n"));
+check("calendar: iCal with no events", calendarICS("2026-10-05") ===
+  "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tsukiMOJi//Moon phases//EN\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:tsukiMOJi moon phases\r\nEND:VCALENDAR\r\n");
 check("calendar: JSON parses", JSON.parse(calendarJSON("2026")).length === 365);
 check("calendar: text, weeks from Monday", calendarText("2026-10", { weekStart: "monday" }) ===
   "October 2026\n" +

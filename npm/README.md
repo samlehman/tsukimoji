@@ -23,12 +23,13 @@ emoji(new Date("2026-10-26T04:00:00Z"), { faces: true }); // "🌝"
 ### Phase calendar
 
 ```js
-const { calendar, calendarCSV, calendarJSON, calendarText } = require("tsukimoji");
+const { calendar, calendarCSV, calendarJSON, calendarText, calendarICS } = require("tsukimoji");
 
 calendar("2026-10");                  // one entry per day of October 2026
 calendarCSV("2026-11", "2027-02");    // November through February, as CSV
 calendarJSON(2026);                   // the whole year, as JSON
 calendarText("2026", "2027");         // two years of month grids, as text
+calendarICS(2027);                    // 2027's new moons, quarters and full moons, as .ics
 ```
 
 Pass a year (`"2026"` or `2026`), a month (`"2026-10"`), a day

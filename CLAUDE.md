@@ -70,7 +70,7 @@ The API names follow each language's conventions. Keep them that way:
 | Shortcuts | `emoji()`, `name()` | `emoji()`, `name()` | `Tsukimoji.emoji`, `Tsukimoji.name` |
 | Face option (🌚/🌝 for new/full) | `{ faces: true }` | `faces=True` | `faces: true` |
 | Calendar | `calendar(from, to?)` | `calendar(start, end=None)` | `Tsukimoji.calendar(from, to = nil)` |
-| Calendar exports | `calendarCSV` / `calendarJSON` / `calendarText` | `calendar_csv` / `calendar_json` / `calendar_text` | same as Python |
+| Calendar exports | `calendarCSV` / `calendarJSON` / `calendarText` / `calendarICS` | `calendar_csv` / `calendar_json` / `calendar_text` / `calendar_ics` | same as Python |
 | Age field | `ageDays` | `age_days` | `age_days` |
 | Result type | plain object | frozen `MoonPhase` dataclass | `Tsukimoji::Phase` Struct |
 
@@ -79,7 +79,9 @@ last quarter) goes only on the day its exact time falls in; other days get the
 in-between phase. Event time = reference + n × synodic/4. `age_days` and
 `illumination` are sampled at 12:00 UTC. The text calendar starts weeks on Sunday
 by default (`weekStart` / `week_start`, any day name) and can hide day
-numbers (`numbers`). The CSV, JSON and text exports are
+numbers (`numbers`). The iCalendar export has one zero-length, free (`TRANSP:TRANSPARENT`)
+event per principal phase, times to the minute, CRLF line endings, and `DTSTAMP`
+equal to the event time so output is deterministic. The CSV, JSON, text and iCalendar exports are
 hand-written (no csv/json library) and must be **byte-identical** across all
 three languages. The tests check exact expected strings, so a format change
 means updating those strings in all three test files.
@@ -96,6 +98,17 @@ cd npm && npm test
 cd python && python -m unittest discover tests
 cd ruby && ruby spec/tsukimoji_spec.rb
 ```
+
+Then check the exports are still byte-identical across the three languages
+(CSV, JSON, text and iCalendar, over 2020–2031):
+
+```sh
+bash scripts/check-exports.sh
+```
+
+GitHub Actions (`.github/workflows/test.yml`) runs all of this on every push
+to `main` and on pull requests: each library on old and new runtimes, the export
+check, and the Kotlin tests plus an Android debug build.
 
 Android (Kotlin port tests, then the widget APK). Gradle runs on Android
 Studio's bundled Java 25:
@@ -120,10 +133,6 @@ itself, so no `kotlin.android` plugin), Kotlin 2.4.21, compileSdk 37.
 - **The version number is in 4 places:** `npm/package.json`,
   `python/pyproject.toml`, `__version__` in `python/src/tsukimoji/__init__.py`,
   and `ruby/tsukimoji.gemspec`. Bump them together.
-- **Python deprecation, still to fix:** `license = { text = "MIT" }` should become
-  `license = "MIT"`, and the `License :: OSI Approved :: MIT License` classifier
-  should be removed. Builds still work, but setuptools warns this breaks after
-  2027-02-18.
 - Build output (`dist/`, `*.egg-info`, `*.gem`, `*.tgz`) is gitignored. Clean up
   after a test build anyway.
 

@@ -27,9 +27,10 @@ __all__ = [
     "calendar_csv",
     "calendar_json",
     "calendar_text",
+    "calendar_ics",
 ]
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 SYNODIC_MONTH_DAYS = 29.530588853
 _SYNODIC_MONTH_SECONDS = SYNODIC_MONTH_DAYS * 24 * 60 * 60
@@ -235,6 +236,30 @@ def calendar_json(start: Span, end: Optional[Span] = None, *, faces: bool = Fals
                     f'"event_time": {event}, '
                     f'"age_days": {d.age_days:.2f}, "illumination": {d.illumination:.3f}}}')
     return "[\n" + ",\n".join(rows) + "\n]\n"
+
+
+def _minute_ics(when: datetime) -> str:
+    # "20261004T000200Z": iCalendar's UTC date-time form, to the minute like the other exports.
+    return when.strftime("%Y%m%dT%H%M00Z")
+
+
+def calendar_ics(start: Span, end: Optional[Span] = None, *, faces: bool = False) -> str:
+    """The calendar's new moons, quarters and full moons as an iCalendar (.ics) file.
+
+    One event at the exact time of each, to import into or subscribe to from
+    Google, Apple or Outlook Calendar. Lines end in CRLF, as the format
+    requires, so write it with ``newline=""`` (or as bytes).
+    """
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//tsukiMOJi//Moon phases//EN",
+             "CALSCALE:GREGORIAN", "X-WR-CALNAME:tsukiMOJi moon phases"]
+    for d in calendar(start, end, faces=faces):
+        if d.event_time is None:
+            continue
+        t = _minute_ics(d.event_time)
+        lines += ["BEGIN:VEVENT", f"UID:{t}@tsukimoji", f"DTSTAMP:{t}", f"DTSTART:{t}",
+                  f"SUMMARY:{d.emoji} {d.name}", "TRANSP:TRANSPARENT", "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
 
 
 def _text_cell(day: Optional[CalendarDay], numbers: bool) -> str:

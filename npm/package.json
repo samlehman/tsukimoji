@@ -1,6 +1,6 @@
 {
   "name": "tsukimoji",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Moon phase emoji for any date",
   "main": "index.js",
   "types": "index.d.ts",
@@ -28,7 +28,7 @@
   "author": "Sam Lehman <grieve@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/samlehman/tsukimoji.git"
+    "url": "git+https://github.com/samlehman/tsukimoji.git"
   },
   "scripts": {
     "test": "node test.js"

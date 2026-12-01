@@ -181,6 +181,24 @@ module Tsukimoji
 "
     end
 
+    # The calendar's new moons, quarters and full moons as an iCalendar (.ics)
+    # file, one event at the exact time of each, to import into or subscribe
+    # to from Google, Apple or Outlook Calendar. Lines end in CRLF, as the
+    # format requires, so write it with File.binwrite.
+    def calendar_ics(from, to = nil, faces: false)
+      lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//tsukiMOJi//Moon phases//EN",
+               "CALSCALE:GREGORIAN", "X-WR-CALNAME:tsukiMOJi moon phases"]
+      calendar(from, to, faces: faces).each do |d|
+        next unless d.event_time
+
+        t = minute_ics(d.event_time)
+        lines.push("BEGIN:VEVENT", "UID:#{t}@tsukimoji", "DTSTAMP:#{t}", "DTSTART:#{t}",
+                   "SUMMARY:#{d.emoji} #{d.name}", "TRANSP:TRANSPARENT", "END:VEVENT")
+      end
+      lines << "END:VCALENDAR"
+      "#{lines.join("\r\n")}\r\n"
+    end
+
     private
 
     # The phase of the UTC day starting at +day_start+: [phase index, event time or nil].
@@ -224,6 +242,11 @@ module Tsukimoji
     # "2026-10-04T00:02Z": event times are only accurate to minutes at best.
     def minute_iso(time)
       time.utc.strftime("%Y-%m-%dT%H:%MZ")
+    end
+
+    # "20261004T000200Z": iCalendar's UTC date-time form, to the minute like the other exports.
+    def minute_ics(time)
+      time.utc.strftime("%Y%m%dT%H%M00Z")
     end
   end
 end

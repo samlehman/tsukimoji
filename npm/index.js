@@ -173,6 +173,30 @@ function calendarJSON(from, to, options) {
   return "[\n" + rows.join(",\n") + "\n]\n";
 }
 
+// "20261004T000200Z": iCalendar's UTC date-time form, to the minute like the other exports.
+function minuteICS(date) {
+  return minuteISO(date).replace(/[-:]/g, "").slice(0, 13) + "00Z";
+}
+
+/**
+ * The calendar's new moons, quarters and full moons as an iCalendar (.ics)
+ * file, one event at the exact time of each, to import into or subscribe to
+ * from Google, Apple or Outlook Calendar. Lines end in CRLF, as the format
+ * requires.
+ */
+function calendarICS(from, to, options) {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//tsukiMOJi//Moon phases//EN",
+    "CALSCALE:GREGORIAN", "X-WR-CALNAME:tsukiMOJi moon phases"];
+  for (const d of calendar(from, to, options)) {
+    if (!d.eventTime) continue;
+    const t = minuteICS(d.eventTime);
+    lines.push("BEGIN:VEVENT", `UID:${t}@tsukimoji`, `DTSTAMP:${t}`, `DTSTART:${t}`,
+      `SUMMARY:${d.emoji} ${d.name}`, "TRANSP:TRANSPARENT", "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+
 /**
  * The calendar as plain text: a grid per month, followed by that month's exact
  * new moon, quarter and full moon times. Weeks start on Sunday; pass
@@ -239,6 +263,7 @@ module.exports = {
   calendarCSV,
   calendarJSON,
   calendarText,
+  calendarICS,
   PHASES,
   FACES,
   SYNODIC_MONTH_DAYS,

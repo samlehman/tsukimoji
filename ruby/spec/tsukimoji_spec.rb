@@ -145,6 +145,26 @@ check(failures, "calendar: JSON", Tsukimoji.calendar_json("2026-10-03", "2026-10
   '  {"date": "2026-10-04", "emoji": "🌗", "name": "Last Quarter", "event_time": "2026-10-04T00:02Z", "age_days": 22.65, "illumination": 0.447},' "\n" \
   '  {"date": "2026-10-05", "emoji": "🌘", "name": "Waning Crescent", "event_time": null, "age_days": 23.65, "illumination": 0.343}' "\n" \
   "]\n")
+check(failures, "calendar: iCal", Tsukimoji.calendar_ics("2026-10-03", "2026-10-05") ==
+  "BEGIN:VCALENDAR\r\n" \
+  "VERSION:2.0\r\n" \
+  "PRODID:-//tsukiMOJi//Moon phases//EN\r\n" \
+  "CALSCALE:GREGORIAN\r\n" \
+  "X-WR-CALNAME:tsukiMOJi moon phases\r\n" \
+  "BEGIN:VEVENT\r\n" \
+  "UID:20261004T000200Z@tsukimoji\r\n" \
+  "DTSTAMP:20261004T000200Z\r\n" \
+  "DTSTART:20261004T000200Z\r\n" \
+  "SUMMARY:🌗 Last Quarter\r\n" \
+  "TRANSP:TRANSPARENT\r\n" \
+  "END:VEVENT\r\n" \
+  "END:VCALENDAR\r\n")
+check(failures, "calendar: iCal has one event per principal phase",
+      Tsukimoji.calendar_ics("2026-10").scan("BEGIN:VEVENT").size == 4)
+check(failures, "calendar: iCal full moon face",
+      Tsukimoji.calendar_ics("2026-10-26", faces: true).include?("SUMMARY:\u{1F31D} Full Moon\r\n"))
+check(failures, "calendar: iCal with no events", Tsukimoji.calendar_ics("2026-10-05") ==
+  "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tsukiMOJi//Moon phases//EN\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:tsukiMOJi moon phases\r\nEND:VCALENDAR\r\n")
 require "json"
 check(failures, "calendar: JSON parses", JSON.parse(Tsukimoji.calendar_json("2026")).size == 365)
 check(failures, "calendar: text, weeks from Monday", Tsukimoji.calendar_text("2026-10", week_start: :monday) ==

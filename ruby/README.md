@@ -26,6 +26,7 @@ Tsukimoji.calendar("2026-10")                 # one CalendarDay per day of Octob
 Tsukimoji.calendar_csv("2026-11", "2027-02")  # November through February, as CSV
 Tsukimoji.calendar_json(2026)                 # the whole year, as JSON
 Tsukimoji.calendar_text("2026", "2027")       # two years of month grids, as text
+Tsukimoji.calendar_ics(2027)                  # 2027's new moons, quarters and full moons, as .ics
 ```
 
 Pass a year (`"2026"` or `2026`), a month (`"2026-10"`), a day
