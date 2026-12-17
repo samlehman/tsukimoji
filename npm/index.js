@@ -32,9 +32,9 @@ const FACES = { 0: "\u{1F31A}", 4: "\u{1F31D}" };
  * Pass `{ faces: true }` to get 🌚 and 🌝 for new and full moons.
  *
  * The phase is the one for the date's UTC day, the same as `calendar()`: new
- * moon, first quarter, full moon and last quarter only on the day they happen,
- * crescent or gibbous on the days in between. `ageDays` and `illumination` are
- * for the exact moment.
+ * and full moon only on the day they happen, first and last quarter on that
+ * day and the days either side, crescent or gibbous in between. `ageDays` and
+ * `illumination` are for the exact moment.
  * @param {Date} [date]
  * @param {{faces?: boolean}} [options]
  * @returns {{emoji: string, name: string, ageDays: number, illumination: number}}
@@ -76,6 +76,17 @@ const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frid
 
 // The phase of the UTC day that starts at `dayMs`: [phase index, event ms or null].
 function dayPhase(dayMs) {
+  const [index, eventMs] = principalDay(dayMs);
+  if (eventMs !== null) return [index, eventMs];
+  // First and last quarter also cover the day before and the day after.
+  for (const near of [dayMs - DAY_MS, dayMs + DAY_MS]) {
+    const [i, e] = principalDay(near);
+    if (e !== null && i % 4 === 2) return [i, null];
+  }
+  return [index, null];
+}
+
+function principalDay(dayMs) {
   // The last principal phase before the end of this day.
   const n = Math.ceil((dayMs + DAY_MS - KNOWN_NEW_MOON_MS) / QUARTER_MS) - 1;
   const eventMs = KNOWN_NEW_MOON_MS + n * QUARTER_MS;
@@ -119,8 +130,9 @@ function parseSpan(value) {
  * (or just `from`). Each of `from`/`to` is a year ("2026" or 2026), a month
  * ("2026-10"), a day ("2026-10-04") or a Date.
  *
- * New moon, first quarter, full moon and last quarter each fall on exactly one
- * day, the day they happen, with `eventTime` set. Days in between get the
+ * New moon, first quarter, full moon and last quarter are named on the day they
+ * happen, with `eventTime` set. First and last quarter also cover the day
+ * before and the day after (without an event time). Other days get the
  * crescent or gibbous phase. `ageDays` and `illumination` are at 12:00 UTC.
  */
 function calendar(from, to, options) {

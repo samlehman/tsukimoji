@@ -137,8 +137,13 @@ class TestCalendar(unittest.TestCase):
         principal = {"New Moon", "First Quarter", "Full Moon", "Last Quarter"}
         names = [n for _, n in PHASES]
         days = calendar("1999", "2031")
-        for prev, d in zip(days, days[1:]):
-            self.assertEqual(d.name in principal, d.event_time is not None)
+        # New and full moons only on the day they happen; quarters on that day and the days either side.
+        for prev, d, nxt in zip(days, days[1:], days[2:]):
+            near = None if d.event_time else next(
+                (n for n in (prev, nxt) if n.event_time and n.name.endswith("Quarter")), None)
+            self.assertEqual(d.name in principal, bool(d.event_time or near))
+            if near:
+                self.assertEqual(d.name, near.name)
             if d.event_time:
                 self.assertEqual(d.event_time.date(), d.date)
             self.assertIn((names.index(d.name) - names.index(prev.name)) % 8, (0, 1))
@@ -153,16 +158,16 @@ class TestCalendar(unittest.TestCase):
     def test_csv(self):
         self.assertEqual(calendar_csv("2026-10-03", "2026-10-05"),
                          "date,emoji,name,event_time,age_days,illumination\n"
-                         "2026-10-03,🌖,Waning Gibbous,,21.65,0.553\n"
+                         "2026-10-03,🌗,Last Quarter,,21.65,0.553\n"
                          "2026-10-04,🌗,Last Quarter,2026-10-04T00:02Z,22.65,0.447\n"
-                         "2026-10-05,🌘,Waning Crescent,,23.65,0.343\n")
+                         "2026-10-05,🌗,Last Quarter,,23.65,0.343\n")
 
     def test_json(self):
         self.assertEqual(calendar_json("2026-10-03", "2026-10-05"),
                          "[\n"
-                         '  {"date": "2026-10-03", "emoji": "🌖", "name": "Waning Gibbous", "event_time": null, "age_days": 21.65, "illumination": 0.553},\n'
+                         '  {"date": "2026-10-03", "emoji": "🌗", "name": "Last Quarter", "event_time": null, "age_days": 21.65, "illumination": 0.553},\n'
                          '  {"date": "2026-10-04", "emoji": "🌗", "name": "Last Quarter", "event_time": "2026-10-04T00:02Z", "age_days": 22.65, "illumination": 0.447},\n'
-                         '  {"date": "2026-10-05", "emoji": "🌘", "name": "Waning Crescent", "event_time": null, "age_days": 23.65, "illumination": 0.343}\n'
+                         '  {"date": "2026-10-05", "emoji": "🌗", "name": "Last Quarter", "event_time": null, "age_days": 23.65, "illumination": 0.343}\n'
                          "]\n")
         self.assertEqual(len(json.loads(calendar_json("2026"))), 365)
 
@@ -190,10 +195,10 @@ class TestCalendar(unittest.TestCase):
         self.assertEqual(calendar_text("2026-10", week_start="monday"),
                          "October 2026\n"
                          "   Mo    Tu    We    Th    Fr    Sa    Su\n"
-                         "                   1 🌖  2 🌖  3 🌖  4 🌗\n"
-                         " 5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘 11 🌑\n"
-                         "12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒 18 🌓\n"
-                         "19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔 25 🌔\n"
+                         "                   1 🌖  2 🌖  3 🌗  4 🌗\n"
+                         " 5 🌗  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘 11 🌑\n"
+                         "12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌓 18 🌓\n"
+                         "19 🌓 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔 25 🌔\n"
                          "26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖\n"
                          "\n"
                          "🌗 Last Quarter   2026-10-04 00:02 UTC\n"
@@ -209,7 +214,7 @@ class TestCalendar(unittest.TestCase):
                          "\n"
                          "November 2026\n"
                          "   Mo    Tu    We    Th    Fr    Sa    Su\n"
-                         "                                     1 🌖\n"
+                         "                                     1 🌗\n"
                          " 2 🌗\n"
                          "\n"
                          "🌗 Last Quarter   2026-11-02 12:46 UTC\n")
@@ -219,10 +224,10 @@ class TestCalendar(unittest.TestCase):
         self.assertEqual(calendar_text("2026-10"),
                          "October 2026\n"
                          "   Su    Mo    Tu    We    Th    Fr    Sa\n"
-                         "                         1 🌖  2 🌖  3 🌖\n"
-                         " 4 🌗  5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘\n"
-                         "11 🌑 12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒\n"
-                         "18 🌓 19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔\n"
+                         "                         1 🌖  2 🌖  3 🌗\n"
+                         " 4 🌗  5 🌗  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘\n"
+                         "11 🌑 12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌓\n"
+                         "18 🌓 19 🌓 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔\n"
                          "25 🌔 26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖\n"
                          "\n"
                          "🌗 Last Quarter   2026-10-04 00:02 UTC\n"
@@ -238,7 +243,7 @@ class TestCalendar(unittest.TestCase):
                          "\n"
                          "November 2026\n"
                          "   Su    Mo    Tu    We    Th    Fr    Sa\n"
-                         " 1 🌖  2 🌗\n"
+                         " 1 🌗  2 🌗\n"
                          "\n"
                          "🌗 Last Quarter   2026-11-02 12:46 UTC\n")
 
@@ -246,10 +251,10 @@ class TestCalendar(unittest.TestCase):
         self.assertEqual(calendar_text("2026-10", numbers=False),
                          "October 2026\n"
                          "Su Mo Tu We Th Fr Sa\n"
-                         "            🌖 🌖 🌖\n"
-                         "🌗 🌘 🌘 🌘 🌘 🌘 🌘\n"
-                         "🌑 🌒 🌒 🌒 🌒 🌒 🌒\n"
-                         "🌓 🌔 🌔 🌔 🌔 🌔 🌔\n"
+                         "            🌖 🌖 🌗\n"
+                         "🌗 🌗 🌘 🌘 🌘 🌘 🌘\n"
+                         "🌑 🌒 🌒 🌒 🌒 🌒 🌓\n"
+                         "🌓 🌓 🌔 🌔 🌔 🌔 🌔\n"
                          "🌔 🌕 🌖 🌖 🌖 🌖 🌖\n"
                          "\n"
                          "🌗 Last Quarter   2026-10-04 00:02 UTC\n"

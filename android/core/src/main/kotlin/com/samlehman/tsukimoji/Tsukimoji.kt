@@ -46,9 +46,9 @@ object Tsukimoji {
      * The moon phase at [at] (defaults to now). Pass [faces] for 🌚 and 🌝.
      *
      * The phase is the one for [at]'s UTC day, the same as [calendar]: new
-     * moon, first quarter, full moon and last quarter only on the day they
-     * happen, crescent or gibbous on the days in between. `ageDays` and
-     * `illumination` are for the exact moment.
+     * and full moon only on the day they happen, first and last quarter on
+     * that day and the days either side, crescent or gibbous in between.
+     * `ageDays` and `illumination` are for the exact moment.
      */
     fun phase(at: Instant = Instant.now(), faces: Boolean = false): MoonPhase {
         val ms = at.toEpochMilli().toDouble()
@@ -73,10 +73,11 @@ object Tsukimoji {
     /**
      * One [CalendarDay] per UTC day from [from] to [to], inclusive.
      *
-     * New moon, first quarter, full moon and last quarter each fall on exactly
-     * one day, the day they happen, with [CalendarDay.eventTime] set. Days in
-     * between get the crescent or gibbous phase. `ageDays` and `illumination`
-     * are at 12:00 UTC.
+     * New moon, first quarter, full moon and last quarter are named on the day
+     * they happen, with [CalendarDay.eventTime] set. First and last quarter
+     * also cover the day before and the day after (without an event time).
+     * Other days get the crescent or gibbous phase. `ageDays` and
+     * `illumination` are at 12:00 UTC.
      */
     fun calendar(from: LocalDate, to: LocalDate = from, faces: Boolean = false): List<CalendarDay> {
         require(!to.isBefore(from)) { "to is before from" }
@@ -101,6 +102,17 @@ object Tsukimoji {
 
     /** The phase of the UTC day that starts at [day] ms: phase index and event ms, or null. */
     private fun dayPhase(day: Double): Pair<Int, Double?> {
+        val (index, eventMs) = principalDay(day)
+        if (eventMs != null) return index to eventMs
+        // First and last quarter also cover the day before and the day after.
+        for (near in doubleArrayOf(day - DAY_MS, day + DAY_MS)) {
+            val (i, e) = principalDay(near)
+            if (e != null && i % 4 == 2) return i to null
+        }
+        return index to null
+    }
+
+    private fun principalDay(day: Double): Pair<Int, Double?> {
         // The last principal phase before the end of this day.
         val n = ceil((day + DAY_MS - KNOWN_NEW_MOON_MS) / QUARTER_MS).toLong() - 1
         val eventMs = KNOWN_NEW_MOON_MS + n * QUARTER_MS

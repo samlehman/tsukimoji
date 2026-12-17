@@ -30,7 +30,7 @@ __all__ = [
     "calendar_ics",
 ]
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 SYNODIC_MONTH_DAYS = 29.530588853
 _SYNODIC_MONTH_SECONDS = SYNODIC_MONTH_DAYS * 24 * 60 * 60
@@ -71,8 +71,9 @@ def get_moon_phase(when: Optional[datetime] = None, *, faces: bool = False) -> M
     🌚 and 🌝 for new and full moons.
 
     The phase is the one for the UTC day of ``when``, the same as
-    ``calendar()``: new moon, first quarter, full moon and last quarter only on
-    the day they happen, crescent or gibbous on the days in between.
+    ``calendar()``: new and full moon only on the day they happen, first and
+    last quarter on that day and the days either side, crescent or gibbous in
+    between.
     ``age_days`` and ``illumination`` are for the exact moment.
     """
     if when is None:
@@ -138,6 +139,18 @@ class CalendarDay:
 
 def _day_phase(day_start: datetime) -> Tuple[int, Optional[datetime]]:
     """The phase of the UTC day starting at ``day_start``: (phase index, event time or None)."""
+    index, event = _principal_day(day_start)
+    if event is not None:
+        return index, event
+    # First and last quarter also cover the day before and the day after.
+    for near in (day_start - _DAY, day_start + _DAY):
+        i, e = _principal_day(near)
+        if e is not None and i % 4 == 2:
+            return i, None
+    return index, None
+
+
+def _principal_day(day_start: datetime) -> Tuple[int, Optional[datetime]]:
     # The last principal phase before the end of this day.
     n = math.ceil((day_start + _DAY - KNOWN_NEW_MOON) / _QUARTER) - 1
     event = KNOWN_NEW_MOON + n * _QUARTER
@@ -184,10 +197,10 @@ def calendar(start: Span, end: Optional[Span] = None, *, faces: bool = False) ->
     ("2026-10"), a day ("2026-10-04") or a ``date``. Leave out ``end`` for
     just that one year, month or day.
 
-    New moon, first quarter, full moon and last quarter each fall on exactly
-    one day, the day they happen, with ``event_time`` set. Days in between get
-    the crescent or gibbous phase. ``age_days`` and ``illumination`` are at
-    12:00 UTC.
+    New moon, first quarter, full moon and last quarter are named on the day
+    they happen, with ``event_time`` set. First and last quarter also cover the
+    day before and the day after (without an event time). Other days get the
+    crescent or gibbous phase. ``age_days`` and ``illumination`` are at 12:00 UTC.
     """
     first = _span(start)[0]
     last = _span(start if end is None else end)[1]

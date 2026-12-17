@@ -26,7 +26,8 @@ much of it is lit. It is available for **JavaScript/TypeScript**, **Python**, an
 
 - **In your browser:** [samlehman.github.io/tsukimoji](https://samlehman.github.io/tsukimoji/)
   shows the moon for any date, a month calendar, and downloads as CSV, JSON,
-  text or iCalendar. It runs the npm package.
+  text or iCalendar. It runs the npm package. You can also subscribe to the
+  moon phases in Google, Apple or Outlook Calendar from there.
 - **On Android:** [`android/`](android/) is a home-screen widget app with three
   widgets (Moon, Moon details and Moon calendar), a Moon faces switch and
   English or 日本語 phase names. It isn't in the Play Store yet; build it with
@@ -254,13 +255,18 @@ File.write("moon-2026.txt", Tsukimoji.calendar_text(2026))
 
 ### How days are chosen
 
-Like a printed moon calendar, each new moon, first quarter, full moon and last
-quarter appears on **one** day: the day it actually happens. That day also
-gets the exact time. The days in between show the crescent or gibbous phase.
+Like a printed moon calendar, each new moon and full moon appears on **one**
+day: the day it actually happens. On 2026-10-25, for example, the moon is 99%
+lit but still 🌔 Waxing Gibbous, because the full moon itself is on the 26th.
 
-This is different from `emoji(date)`, which treats each phase as covering about
-3.7 days. On 2026-10-25, for example, `emoji()` already says 🌕, but the
-calendar shows 🌔 because the full moon itself is on the 26th.
+First and last quarter appear on **three** days: the day they happen and the
+days either side. The moon changes fastest around the quarters, but still
+looks about half lit then (39–61% a day either side), and the quarters get
+easier to spot on a calendar.
+
+Only the day of the event gets the exact time (and an iCalendar event). Other
+days show the crescent or gibbous phase. `emoji(date)` and the other functions
+use the same rule, so they always agree with the calendar.
 
 ### Text
 
@@ -346,6 +352,11 @@ made in Python or Ruby. In memory, the JavaScript fields are `eventTime` and
 Apple or Outlook Calendar, or host it somewhere and subscribe to it. Your
 calendar app shows each event in your own time zone.
 
+To skip the code, subscribe to the ready-made feed (every phase to 2045) from
+the [web page](https://samlehman.github.io/tsukimoji/), which has an "Add to
+Google Calendar" button, or add
+`https://samlehman.github.io/tsukimoji/moon-phases.ics` by URL in any calendar app.
+
 ```js
 fs.writeFileSync("moon-2027.ics", calendarICS("2027", { faces: true }));
 ```
@@ -392,9 +403,10 @@ neighbouring day. See [Accuracy](#accuracy).
    (29.530588853 days). The fractional part says how far into the current cycle
    that moment falls, from 0 (new moon) to just under 1.
 3. Pick the phase for that moment's UTC day. New moon, first quarter, full moon
-   and last quarter are exact moments a quarter cycle apart, so each one gets
-   only the day it happens on. The days in between get the crescent or gibbous
-   phase. The phase calendar uses the same rule, so the two always agree.
+   and last quarter are exact moments a quarter cycle apart. New and full moon
+   get only the day they happen on; first and last quarter also get the day
+   before and the day after. The other days get the crescent or gibbous phase.
+   The phase calendar uses the same rule, so the two always agree.
 4. Work out illumination from the same fraction with a cosine curve:
    `(1 - cos(2π × fraction)) / 2`.
 
@@ -446,6 +458,9 @@ index = (n mod 4) × 2          if event ≥ d   → 🌑 🌓 🌕 🌗, on the
         (n mod 4) × 2 + 1      otherwise      → 🌒 🌔 🌖 🌘, the days in between
 ```
 
+Then, if this day has no event but the day before or the day after has a first
+or last quarter, the day takes that quarter (🌓 or 🌗) instead.
+
 So "Full Moon" means the full moon happens that day, not that the moon is
 nearly full. The day before is still Waxing Gibbous, even at 99% lit.
 
@@ -467,7 +482,7 @@ days          = 9491.2403
 cycles        = 9491.2403 / 29.530588853 = 321.4037
 age           = 0.4037                    → ageDays = 11.92
 n             = ceil((9491.2403 + 1) / 7.3826) − 1 = 1285   → first quarter on 2025-12-27, before this day
-index         = (1285 mod 4) × 2 + 1 = 3                               → 🌔 Waxing Gibbous
+index         = (1285 mod 4) × 2 + 1 = 3, no quarter a day either side → 🌔 Waxing Gibbous
 illumination  = (1 − cos(2π × 0.4037)) / 2 = 0.911
 ```
 

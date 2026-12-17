@@ -54,8 +54,9 @@ its fixture: `node -e 'process.stdout.write(require("./npm/index.js").calendarCS
 - Reference new moon: 2000-01-06 18:14 UTC
 - `age = frac((t - ref) / synodic)`, normalised into `[0, 1)`
 - Phase index: by UTC day, the same rule as the phase calendar (below), for
-  `getMoonPhase` / `get_moon_phase` / `phase` too. New, first quarter, full
-  and last quarter only on the day they happen; crescent/gibbous in between.
+  `getMoonPhase` / `get_moon_phase` / `phase` too. New and full only on the
+  day they happen; first and last quarter on that day and the days either
+  side; crescent/gibbous in between.
   `ageDays`/`illumination` stay exact for the moment asked about.
 - Illumination: `(1 - cos(2π·age)) / 2`
 - Phases, in order: 🌑 New Moon, 🌒 Waxing Crescent, 🌓 First Quarter,
@@ -75,8 +76,9 @@ The API names follow each language's conventions. Keep them that way:
 | Result type | plain object | frozen `MoonPhase` dataclass | `Tsukimoji::Phase` Struct |
 
 **Phase calendar.** Days are UTC. A principal phase (new, first quarter, full,
-last quarter) goes only on the day its exact time falls in; other days get the
-in-between phase. Event time = reference + n × synodic/4. `age_days` and
+last quarter) goes on the day its exact time falls in, and only that day gets
+the event time. First and last quarter also cover the day before and the day
+after (no event time there); other days get the in-between phase. Event time = reference + n × synodic/4. `age_days` and
 `illumination` are sampled at 12:00 UTC. The text calendar starts weeks on Sunday
 by default (`weekStart` / `week_start`, any day name) and can hide day
 numbers (`numbers`). The iCalendar export has one zero-length, free (`TRANSP:TRANSPARENT`)
@@ -105,6 +107,13 @@ Then check the exports are still byte-identical across the three languages
 ```sh
 bash scripts/check-exports.sh
 ```
+
+The web page (separate repo `samlehman.github.io`, folder `tsukimoji/`) hosts
+`moon-phases.ics`, a 2024–2045 feed that its "Add to Google Calendar" button
+subscribes to. Rebuild it with `bash scripts/moon-feed.sh
+../samlehman.github.io/tsukimoji/moon-phases.ics` if the event format changes,
+and extend the end year before 2045. That repo's `.gitattributes` keeps `.ics`
+files' CRLF line endings.
 
 GitHub Actions (`.github/workflows/test.yml`) runs all of this on every push
 to `main` and on pull requests: each library on old and new runtimes, the export

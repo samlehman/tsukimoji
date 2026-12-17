@@ -54,9 +54,9 @@ module Tsukimoji
     # Pass faces: true to get 🌚 and 🌝 for new and full moons.
     #
     # The phase is the one for the time's UTC day, the same as calendar: new
-    # moon, first quarter, full moon and last quarter only on the day they
-    # happen, crescent or gibbous on the days in between. age_days and
-    # illumination are for the exact moment.
+    # and full moon only on the day they happen, first and last quarter on
+    # that day and the days either side, crescent or gibbous in between.
+    # age_days and illumination are for the exact moment.
     def phase(time = Time.now.utc, faces: false)
       time = time.utc
       elapsed_seconds = time.to_f - KNOWN_NEW_MOON.to_f
@@ -88,9 +88,10 @@ module Tsukimoji
     # end of +to+ (or just +from+). Each is a year ("2026" or 2026), a month
     # ("2026-10"), a day ("2026-10-04"), a Date or a Time.
     #
-    # New moon, first quarter, full moon and last quarter each fall on exactly
-    # one day, the day they happen, with event_time set. Days in between get
-    # the crescent or gibbous phase. age_days and illumination are at 12:00 UTC.
+    # New moon, first quarter, full moon and last quarter are named on the day
+    # they happen, with event_time set. First and last quarter also cover the
+    # day before and the day after (without an event time). Other days get the
+    # crescent or gibbous phase. age_days and illumination are at 12:00 UTC.
     def calendar(from, to = nil, faces: false)
       first = span(from).first
       last = span(to.nil? ? from : to).last
@@ -203,6 +204,18 @@ module Tsukimoji
 
     # The phase of the UTC day starting at +day_start+: [phase index, event time or nil].
     def day_phase(day_start)
+      index, event = principal_day(day_start)
+      return [index, event] if event
+
+      # First and last quarter also cover the day before and the day after.
+      [day_start - 86_400, day_start + 86_400].each do |near|
+        i, e = principal_day(near)
+        return [i, nil] if e && i % 4 == 2
+      end
+      [index, nil]
+    end
+
+    def principal_day(day_start)
       # The last principal phase before the end of this day.
       n = ((day_start.to_f + 86_400 - KNOWN_NEW_MOON.to_f) / QUARTER_SECONDS).ceil - 1
       event = KNOWN_NEW_MOON + (n * QUARTER_SECONDS)

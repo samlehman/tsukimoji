@@ -113,7 +113,7 @@ rescue ArgumentError
 end
 check(failures, "calendar: rejects reversed range", reversed)
 
-# Phase calendar: each principal phase is on exactly one day, the day it happens.
+# Phase calendar: each principal phase's exact time is on the day it happens.
 october = Tsukimoji.calendar("2026-10")
 check(failures, "calendar: October 2026 events",
       october.select(&:event_time).map { |d| "#{d.date} #{d.name}" } ==
@@ -122,8 +122,12 @@ check(failures, "calendar: day before full moon is gibbous", october[24].name ==
 principal = ["New Moon", "First Quarter", "Full Moon", "Last Quarter"]
 names = Tsukimoji::PHASES.map { |p| p[:name] }
 decades = Tsukimoji.calendar("1999", "2031")
-check(failures, "calendar: principal phases only on event days",
-      decades.all? { |d| principal.include?(d.name) == !d.event_time.nil? })
+# New and full moons only on the day they happen; quarters on that day and the days either side.
+check(failures, "calendar: principal phases on event days, quarters a day either side",
+      decades.each_cons(3).all? do |prev, d, nxt|
+        near = !d.event_time && [prev, nxt].find { |n| n.event_time && n.name.end_with?("Quarter") }
+        principal.include?(d.name) == !!(d.event_time || near) && (!near || d.name == near.name)
+      end)
 check(failures, "calendar: event time is on its own day",
       decades.all? { |d| d.event_time.nil? || d.event_time.utc.to_date == d.date })
 check(failures, "calendar: phases follow in order",
@@ -136,14 +140,14 @@ check(failures, "calendar: faces",
 # Phase calendar: exports. These exact strings are shared by all three languages.
 check(failures, "calendar: CSV", Tsukimoji.calendar_csv("2026-10-03", "2026-10-05") ==
   "date,emoji,name,event_time,age_days,illumination\n" \
-  "2026-10-03,🌖,Waning Gibbous,,21.65,0.553\n" \
+  "2026-10-03,🌗,Last Quarter,,21.65,0.553\n" \
   "2026-10-04,🌗,Last Quarter,2026-10-04T00:02Z,22.65,0.447\n" \
-  "2026-10-05,🌘,Waning Crescent,,23.65,0.343\n")
+  "2026-10-05,🌗,Last Quarter,,23.65,0.343\n")
 check(failures, "calendar: JSON", Tsukimoji.calendar_json("2026-10-03", "2026-10-05") ==
   "[\n" \
-  '  {"date": "2026-10-03", "emoji": "🌖", "name": "Waning Gibbous", "event_time": null, "age_days": 21.65, "illumination": 0.553},' "\n" \
+  '  {"date": "2026-10-03", "emoji": "🌗", "name": "Last Quarter", "event_time": null, "age_days": 21.65, "illumination": 0.553},' "\n" \
   '  {"date": "2026-10-04", "emoji": "🌗", "name": "Last Quarter", "event_time": "2026-10-04T00:02Z", "age_days": 22.65, "illumination": 0.447},' "\n" \
-  '  {"date": "2026-10-05", "emoji": "🌘", "name": "Waning Crescent", "event_time": null, "age_days": 23.65, "illumination": 0.343}' "\n" \
+  '  {"date": "2026-10-05", "emoji": "🌗", "name": "Last Quarter", "event_time": null, "age_days": 23.65, "illumination": 0.343}' "\n" \
   "]\n")
 check(failures, "calendar: iCal", Tsukimoji.calendar_ics("2026-10-03", "2026-10-05") ==
   "BEGIN:VCALENDAR\r\n" \
@@ -170,10 +174,10 @@ check(failures, "calendar: JSON parses", JSON.parse(Tsukimoji.calendar_json("202
 check(failures, "calendar: text, weeks from Monday", Tsukimoji.calendar_text("2026-10", week_start: :monday) ==
   "October 2026\n" \
   "   Mo    Tu    We    Th    Fr    Sa    Su\n" \
-  "                   1 🌖  2 🌖  3 🌖  4 🌗\n" \
-  " 5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘 11 🌑\n" \
-  "12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒 18 🌓\n" \
-  "19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔 25 🌔\n" \
+  "                   1 🌖  2 🌖  3 🌗  4 🌗\n" \
+  " 5 🌗  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘 11 🌑\n" \
+  "12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌓 18 🌓\n" \
+  "19 🌓 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔 25 🌔\n" \
   "26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖\n" \
   "\n" \
   "🌗 Last Quarter   2026-10-04 00:02 UTC\n" \
@@ -188,7 +192,7 @@ check(failures, "calendar: text spans months, from Monday",
   "\n" \
   "November 2026\n" \
   "   Mo    Tu    We    Th    Fr    Sa    Su\n" \
-  "                                     1 🌖\n" \
+  "                                     1 🌗\n" \
   " 2 🌗\n" \
   "\n" \
   "🌗 Last Quarter   2026-11-02 12:46 UTC\n")
@@ -196,10 +200,10 @@ check(failures, "calendar: text spans months, from Monday",
 check(failures, "calendar: text, weeks from Sunday by default", Tsukimoji.calendar_text("2026-10") ==
   "October 2026\n" \
   "   Su    Mo    Tu    We    Th    Fr    Sa\n" \
-  "                         1 🌖  2 🌖  3 🌖\n" \
-  " 4 🌗  5 🌘  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘\n" \
-  "11 🌑 12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌒\n" \
-  "18 🌓 19 🌔 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔\n" \
+  "                         1 🌖  2 🌖  3 🌗\n" \
+  " 4 🌗  5 🌗  6 🌘  7 🌘  8 🌘  9 🌘 10 🌘\n" \
+  "11 🌑 12 🌒 13 🌒 14 🌒 15 🌒 16 🌒 17 🌓\n" \
+  "18 🌓 19 🌓 20 🌔 21 🌔 22 🌔 23 🌔 24 🌔\n" \
   "25 🌔 26 🌕 27 🌖 28 🌖 29 🌖 30 🌖 31 🌖\n" \
   "\n" \
   "🌗 Last Quarter   2026-10-04 00:02 UTC\n" \
@@ -213,16 +217,16 @@ check(failures, "calendar: text spans months", Tsukimoji.calendar_text("2026-10-
   "\n" \
   "November 2026\n" \
   "   Su    Mo    Tu    We    Th    Fr    Sa\n" \
-  " 1 🌖  2 🌗\n" \
+  " 1 🌗  2 🌗\n" \
   "\n" \
   "🌗 Last Quarter   2026-11-02 12:46 UTC\n")
 check(failures, "calendar: text without numbers", Tsukimoji.calendar_text("2026-10", numbers: false) ==
   "October 2026\n" \
   "Su Mo Tu We Th Fr Sa\n" \
-  "            🌖 🌖 🌖\n" \
-  "🌗 🌘 🌘 🌘 🌘 🌘 🌘\n" \
-  "🌑 🌒 🌒 🌒 🌒 🌒 🌒\n" \
-  "🌓 🌔 🌔 🌔 🌔 🌔 🌔\n" \
+  "            🌖 🌖 🌗\n" \
+  "🌗 🌗 🌘 🌘 🌘 🌘 🌘\n" \
+  "🌑 🌒 🌒 🌒 🌒 🌒 🌓\n" \
+  "🌓 🌓 🌔 🌔 🌔 🌔 🌔\n" \
   "🌔 🌕 🌖 🌖 🌖 🌖 🌖\n" \
   "\n" \
   "🌗 Last Quarter   2026-10-04 00:02 UTC\n" \

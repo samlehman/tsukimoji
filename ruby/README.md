@@ -32,7 +32,7 @@ Tsukimoji.calendar_ics(2027)                  # 2027's new moons, quarters and f
 Pass a year (`"2026"` or `2026`), a month (`"2026-10"`), a day
 (`"2026-10-04"`) or a `Date` or `Time`, plus an optional second one to make a range.
 Each new moon, quarter and full moon appears on the day it happens, with the
-exact time. See the
+exact time. Quarters also cover the day before and after. See the
 [main README](https://github.com/samlehman/tsukimoji#phase-calendar) for the
 formats.
 
