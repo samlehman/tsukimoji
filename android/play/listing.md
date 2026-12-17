@@ -50,5 +50,5 @@ Made in Baltimore.
 - **Tags:** pick the ones closest to moon phases or astronomy, calendar and widgets.
 - **Contact email:** required and shown publicly on the listing. Use an address you're happy to publish.
 - **Website:** https://agroupof.com/tsukimoji/
-- **Privacy policy:** https://agroupof.com/tsukimoji/privacy (to be created)
+- **Privacy policy:** https://agroupof.com/tsukimoji/privacy
 - **Graphics:** `icon-512.png`, `feature-graphic-1024x500.png` and the three `screenshot-*.png` files in this folder.
