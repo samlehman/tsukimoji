@@ -355,7 +355,7 @@ calendar app shows each event in your own time zone.
 To skip the code, subscribe to the ready-made feed (every phase to 2045) from
 the [web page](https://samlehman.github.io/tsukimoji/), which has an "Add to
 Google Calendar" button, or add
-`https://samlehman.github.io/tsukimoji/moon-phases.ics` by URL in any calendar app.
+`https://agroupof.com/tsukimoji/moon-phases.ics` by URL in any calendar app.
 
 ```js
 fs.writeFileSync("moon-2027.ics", calendarICS("2027", { faces: true }));
