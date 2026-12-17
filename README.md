@@ -7,6 +7,7 @@
 [![npm](https://img.shields.io/npm/v/tsukimoji)](https://www.npmjs.com/package/tsukimoji)
 [![PyPI](https://img.shields.io/pypi/v/tsukimoji)](https://pypi.org/project/tsukimoji/)
 [![Gem](https://img.shields.io/gem/v/tsukimoji)](https://rubygems.org/gems/tsukimoji)
+[![Tests](https://github.com/samlehman/tsukimoji/actions/workflows/test.yml/badge.svg)](https://github.com/samlehman/tsukimoji/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#license)
 
 **Moon phase emoji for any date.** 月 (*tsuki*, "moon") + *moji*, as in emoji.
@@ -21,8 +22,19 @@ much of it is lit. It is available for **JavaScript/TypeScript**, **Python**, an
 🌑 → 🌒 → 🌓 → 🌔 → 🌕 → 🌖 → 🌗 → 🌘
 ```
 
+## Try it
+
+- **In your browser:** [samlehman.github.io/tsukimoji](https://samlehman.github.io/tsukimoji/)
+  shows the moon for any date, a month calendar, and downloads as CSV, JSON,
+  text or iCalendar. It runs the npm package.
+- **On Android:** [`android/`](android/) is a home-screen widget app with three
+  widgets (Moon, Moon details and Moon calendar), a Moon faces switch and
+  English or 日本語 phase names. It isn't in the Play Store yet; build it with
+  the steps under [Development](#development).
+
 ## Contents
 
+- [Try it](#try-it)
 - [Packages](#packages)
 - [JavaScript / TypeScript](#javascript--typescript)
 - [Python](#python)
@@ -30,7 +42,7 @@ much of it is lit. It is available for **JavaScript/TypeScript**, **Python**, an
 - [The result](#the-result)
 - [Phase calendar](#phase-calendar)
 - [How it works](#how-it-works)
-- [The math](#the-math)
+- [The maths](#the-maths)
 - [Accuracy](#accuracy)
 - [Development](#development)
 - [Roadmap](#roadmap)
@@ -486,6 +498,15 @@ cd python && python -m unittest discover tests
 
 # Ruby
 cd ruby && ruby spec/tsukimoji_spec.rb
+```
+
+The Android app has a Kotlin port of the phase and calendar maths in
+`android/core`, tested against a calendar made by the JavaScript library.
+Run its tests and build the app (needs a JDK 17 or newer and the Android SDK):
+
+```sh
+cd android && ./gradlew :core:test :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 `bash scripts/check-exports.sh` checks that all three languages still write
