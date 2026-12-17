@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gunmetal, behind the app icon's emblem. -->
+    <color name="ic_launcher_background">#262D33</color>
+</resources>

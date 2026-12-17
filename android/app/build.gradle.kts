@@ -1,8 +1,20 @@
 // Android Gradle plugin 9 compiles Kotlin itself, so there's no separate
 // org.jetbrains.kotlin.android plugin here.
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// The Play Store upload key, from android/keystore.properties (not in git):
+//   storeFile=C:/Users/you/tsukimoji-upload.jks
+//   storePassword=...
+//   keyAlias=upload
+//   keyPassword=...
+// Without that file, release builds are left unsigned.
+val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use { load(it) } }
 }
 
 android {
@@ -16,6 +28,23 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (keystore != null) {
+            create("upload") {
+                storeFile = file(keystore.getProperty("storeFile"))
+                storePassword = keystore.getProperty("storePassword")
+                keyAlias = keystore.getProperty("keyAlias")
+                keyPassword = keystore.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (keystore != null) signingConfig = signingConfigs.getByName("upload")
+        }
     }
 
     buildFeatures {

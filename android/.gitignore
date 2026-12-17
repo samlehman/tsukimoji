@@ -7,3 +7,7 @@ local.properties
 captures/
 *.apk
 *.aab
+# Play Store upload key and its passwords
+keystore.properties
+*.jks
+*.keystore

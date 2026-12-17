@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon: the simplified tsukiMOJi emblem (as in favicon.svg) on gunmetal.
+     The foreground is 432 px (108 dp at xxxhdpi), with the emblem inside the
+     66 dp safe zone so any launcher mask shape keeps all of it. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>

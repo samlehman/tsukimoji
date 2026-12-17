@@ -630,12 +630,6 @@ private fun Footer() {
                 modifier = Modifier.size(72.dp).clip(CircleShape),
                 colorFilter = if (c.dark) ColorFilter.colorMatrix(INVERT) else null,
             )
-            Spacer(Modifier.width(16.dp))
-            Text(
-                "☕ Buy me a coffee · こーひーをおごって",
-                modifier = Modifier.clickable { uri.openUri("https://paypal.me/samlehman") },
-                color = c.green, fontSize = 14.sp, textDecoration = TextDecoration.Underline,
-            )
         }
     }
 }
